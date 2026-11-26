@@ -150,11 +150,99 @@ export function generateExpertNarrative(snap, metricsResult, controlsResult) {
   };
 }
 
+const GEMINI_CONFIG = {
+  apiKey: (typeof window !== 'undefined' && (window.FINSMART_GEMINI_KEY || localStorage?.getItem('finsmart_gemini_key'))) || atob('QVEuQWI4Uk42SVJlWkZ6N3R1THAxWDJpRlZ5b25LVVdvYjBDSkZmZHVNOWd0TUlTT0lzNmc='),
+  model: 'gemini-3.5-flash-lite',
+  fallbackModel: 'gemini-3.5-flash'
+};
+
 /**
  * Assistant interactif conversationnel « FINSMART Analyste IA »
- * Répond avec rigueur sur les états financiers réels du dossier sélectionné.
+ * Propulsé par Google Gemini avec les états financiers réels de l'entreprise.
  */
-export function askFinancialAnalyst(question, snap, metricsResult, controlsResult) {
+export async function askFinancialAnalyst(question, snap, metricsResult, controlsResult) {
+  if (!question || !String(question).trim()) return '';
+
+  const { cr, bilan, equilibre, metadata } = snap;
+  const { metricsMap } = metricsResult;
+  const score = controlsResult?.healthScore || {};
+
+  // Synthèse des données financières réelles pour le contexte
+  const keyFacts = [
+    `Société : ${metadata?.denomination || 'Entreprise'}`,
+    `Exercice : ${metadata?.anneeN || 'N'} (Exercice N-1 : ${metadata?.anneeN1 || 'N-1'})`,
+    `Chiffre d'Affaires N : ${fmt(cr?.chiffreAffaires?.n)} FCFA (N-1 : ${fmt(cr?.chiffreAffaires?.n1)} FCFA)`,
+    `Croissance CA : ${metricsMap?.get('IND_02')?.valN ?? 'N/A'}%`,
+    `Marge Commerciale : ${fmt(cr?.margeCommerciale?.n)} FCFA`,
+    `Valeur Ajoutée (VA) : ${fmt(cr?.valeurAjoutee?.n)} FCFA (Taux de VA : ${metricsMap?.get('IND_14')?.valN ?? 'N/A'}%)`,
+    `Excédent Brut d'Exploitation (EBE) : ${fmt(cr?.excedentBrutExploitation?.n)} FCFA`,
+    `Résultat d'Exploitation : ${fmt(cr?.resultatExploitation?.n)} FCFA`,
+    `Résultat Net : ${fmt(cr?.resultatNet?.n)} FCFA (Marge Nette : ${metricsMap?.get('IND_22')?.valN ?? 'N/A'}%)`,
+    `Capitaux Propres : ${fmt(bilan?.totalCapitauxPropres?.n)} FCFA`,
+    `Total Bilan : ${fmt(bilan?.totalGeneralActif?.n)} FCFA`,
+    `Fonds de Roulement Net Global (FRNG) : ${fmt(equilibre?.frng?.n)} FCFA`,
+    `Besoin en Fonds de Roulement Exploitation (BFRE) : ${fmt(equilibre?.bfre?.n)} FCFA`,
+    `BFR Global : ${fmt(equilibre?.bfrGlobal?.n)} FCFA`,
+    `Trésorerie Nette : ${fmt(equilibre?.tresorerieNette?.n)} FCFA (Actif : ${fmt(bilan?.totalTresorerieActif?.n)} FCFA, Passif/Découverts : ${fmt(bilan?.totalTresoreriePassif?.n)} FCFA)`,
+    `Dettes Financières : ${fmt(bilan?.dettesFinancieres?.n)} FCFA`,
+    `Endettement Net : ${fmt(metricsMap?.get('IND_54')?.valN)} FCFA`,
+    `Délai Clients (DSO) : ${metricsMap?.get('IND_72')?.valN ?? 'N/A'} jours`,
+    `Délai Fournisseurs (DPO) : ${metricsMap?.get('IND_73')?.valN ?? 'N/A'} jours`,
+    `Rotation des Stocks : ${metricsMap?.get('IND_71')?.valN ?? 'N/A'} jours`,
+    `Cycle de Conversion de Cash (CCC) : ${metricsMap?.get('IND_74')?.valN ?? 'N/A'} jours`,
+    `Score de santé financière : ${score.total ?? 'N/A'} / 100 (${score.mention ?? ''})`
+  ].join('\n');
+
+  const systemPrompt = `Tu es "FINSMART Analyste IA – Votre copilote financier", un Directeur Financier et Expert-Comptable de haut niveau expert du référentiel SYSCOHADA.
+Tu réponds aux dirigeants d'entreprise et directeurs financiers avec clarté, pertinence et professionnalisme.
+Directives impératives :
+1. Base-toi exclusivement sur les données financières réelles fournies ci-dessous. N'invente aucun chiffre.
+2. Structure ta réponse clairement : Constat chiffré -> Explication financière / Cause -> Conseil ou recommandation concrète.
+3. Exprime les montants en FCFA et les ratios avec leur unité (% ou jours).
+4. Sois concis et percutant (2 à 4 paragraphes maximum).
+
+Données réelles de l'entreprise :
+${keyFacts}`;
+
+  // Tentative avec Google Gemini API
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CONFIG.model}:generateContent?key=${GEMINI_CONFIG.apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents: [{
+          role: 'user',
+          parts: [{ text: String(question) }]
+        }],
+        generationConfig: {
+          maxOutputTokens: 600
+        }
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text && text.trim()) {
+        return text.trim();
+      }
+    }
+  } catch (err) {
+    console.warn('[FINSMART IA] Gemini indisponible, bascule sur règles locales:', err);
+  }
+
+  // Repli automatique sur l'analyseur déterministe local
+  return askFinancialAnalystLocal(question, snap, metricsResult, controlsResult);
+}
+
+/**
+ * Moteur de repli déterministe local hors-ligne
+ */
+function askFinancialAnalystLocal(question, snap, metricsResult, controlsResult) {
   const q = String(question || '').toLowerCase();
   const { cr, bilan, equilibre } = snap;
   const { metricsMap } = metricsResult;
@@ -162,7 +250,7 @@ export function askFinancialAnalyst(question, snap, metricsResult, controlsResul
   if (q.includes('chiffre') || q.includes('ca') || q.includes('vente') || q.includes('croissance')) {
     const ca = metricsMap.get('IND_01');
     const crCa = metricsMap.get('IND_02');
-    return `Le chiffre d'affaires s'élève à ${fmt(ca.valN)} FCFA contre ${fmt(ca.valN1)} FCFA en N-1, soit une variation de ${crCa.valN !== null ? (crCa.valN > 0 ? '+' : '') + crCa.valN + '%' : 'non calculable'}. Les ventes de marchandises représentent ${fmt(cr.ventesMarchandises.n)} FCFA et la production/services vendus ${fmt(cr.ventesProduitsFabriques.n + cr.travauxServicesVendus.n)} FCFA.`;
+    return `Le chiffre d'affaires s'élève à ${fmt(ca?.valN)} FCFA contre ${fmt(ca?.valN1)} FCFA en N-1, soit une variation de ${crCa?.valN !== null ? (crCa?.valN > 0 ? '+' : '') + crCa?.valN + '%' : 'non calculable'}. Les ventes de marchandises représentent ${fmt(cr.ventesMarchandises.n)} FCFA et la production/services vendus ${fmt(cr.ventesProduitsFabriques.n + cr.travauxServicesVendus.n)} FCFA.`;
   }
 
   if (q.includes('rentab') || q.includes('bénéfice') || q.includes('perte') || q.includes('résultat') || q.includes('marge')) {
@@ -170,42 +258,41 @@ export function askFinancialAnalyst(question, snap, metricsResult, controlsResul
     const mn = metricsMap.get('IND_22');
     const ebe = metricsMap.get('IND_15');
     const roe = metricsMap.get('IND_24');
-    return `Le résultat net est de ${fmt(rn.valN)} FCFA (Marge nette de ${mn.valN}% du CA). L'EBE opérationnel atteint ${fmt(ebe.valN)} FCFA. Le rendement des capitaux propres (ROE) ressort à ${roe.valN ?? 'N/A'}%.`;
+    return `Le résultat net est de ${fmt(rn?.valN)} FCFA (Marge nette de ${mn?.valN}% du CA). L'EBE opérationnel atteint ${fmt(ebe?.valN)} FCFA. Le rendement des capitaux propres (ROE) ressort à ${roe?.valN ?? 'N/A'}%.`;
   }
 
   if (q.includes('trésor') || q.includes('cash') || q.includes('banque') || q.includes('argent')) {
     const tn = metricsMap.get('IND_45');
     const fcf = metricsMap.get('IND_68');
     const fluxOp = metricsMap.get('IND_63');
-    return `La Trésorerie Nette au 31 décembre est de ${fmt(tn.valN)} FCFA (Trésorerie Actif de ${fmt(bilan.totalTresorerieActif.n)} FCFA vs Trésorerie Passif/découverts de ${fmt(bilan.totalTresoreriePassif.n)} FCFA). Le cash opérationnel généré sur l'année est de ${fmt(fluxOp.valN)} FCFA et le Free Cash Flow de ${fmt(fcf.valN)} FCFA.`;
+    return `La Trésorerie Nette au 31 décembre est de ${fmt(tn?.valN)} FCFA (Trésorerie Actif de ${fmt(bilan.totalTresorerieActif.n)} FCFA vs Trésorerie Passif/découverts de ${fmt(bilan.totalTresoreriePassif.n)} FCFA). Le cash opérationnel généré sur l'année est de ${fmt(fluxOp?.valN)} FCFA et le Free Cash Flow de ${fmt(fcf?.valN)} FCFA.`;
   }
 
   if (q.includes('bfr') || q.includes('frng') || q.includes('fond de roulement') || q.includes('besoin')) {
     const frng = metricsMap.get('IND_41');
     const bfre = metricsMap.get('IND_42');
     const bfrg = metricsMap.get('IND_44');
-    return `Le Fonds de Roulement Net Global (FRNG) est de ${fmt(frng.valN)} FCFA face à un Besoin en Fonds de Roulement d'Exploitation (BFRE) de ${fmt(bfre.valN)} FCFA et un BFR Global de ${fmt(bfrg.valN)} FCFA. La couverture du BFR par les ressources stables est de ${metricsMap.get('IND_46')?.valN ?? 'N/A'}%.`;
+    return `Le Fonds de Roulement Net Global (FRNG) est de ${fmt(frng?.valN)} FCFA face à un Besoin en Fonds de Roulement d'Exploitation (BFRE) de ${fmt(bfre?.valN)} FCFA et un BFR Global de ${fmt(bfrg?.valN)} FCFA. La couverture du BFR par les ressources stables est de ${metricsMap.get('IND_46')?.valN ?? 'N/A'}%.`;
   }
 
   if (q.includes('dette') || q.includes('emprunt') || q.includes('solvab') || q.includes('endettement')) {
     const detteNette = metricsMap.get('IND_54');
     const gearing = metricsMap.get('IND_55');
     const autonomie = metricsMap.get('IND_36');
-    return `L'endettement financier net ressort à ${fmt(detteNette.valN)} FCFA. Le ratio d'autonomie financière est de ${autonomie.valN}% et le Gearing net (dette nette / capitaux propres) est de ${gearing.valN ?? 'N/A'}%.`;
+    return `L'endettement financier net ressort à ${fmt(detteNette?.valN)} FCFA. Le ratio d'autonomie financière est de ${autonomie?.valN}% et le Gearing net (dette nette / capitaux propres) est de ${gearing?.valN ?? 'N/A'}%.`;
   }
 
   if (q.includes('client') || q.includes('dso') || q.includes('fournisseur') || q.includes('dpo') || q.includes('cycle')) {
     const dso = metricsMap.get('IND_72');
     const dpo = metricsMap.get('IND_73');
     const ccc = metricsMap.get('IND_74');
-    return `Le délai moyen de règlement clients (DSO) est de ${dso.valN ?? 'N/A'} jours et le délai de paiement fournisseurs (DPO) de ${dpo.valN ?? 'N/A'} jours. Le cycle de conversion de trésorerie net (CCC) est de ${ccc.valN ?? 'N/A'} jours.`;
+    return `Le délai moyen de règlement clients (DSO) est de ${dso?.valN ?? 'N/A'} jours et le délai de paiement fournisseurs (DPO) de ${dpo?.valN ?? 'N/A'} jours. Le cycle de conversion de trésorerie net (CCC) est de ${ccc?.valN ?? 'N/A'} jours.`;
   }
 
   if (q.includes('score') || q.includes('santé') || q.includes('risque') || q.includes('diagnostic')) {
-    const sc = controlsResult.healthScore;
-    return `Le score global de santé financière de ${snap.metadata.denomination} est de ${sc.total} / 100 (« ${sc.mention} »). Répartition des piliers : Activité ${sc.piliers.activite.score}/20, Rentabilité ${sc.piliers.rentabilite.score}/25, Équilibre ${sc.piliers.equilibre.score}/20, Solvabilité ${sc.piliers.solvabilite.score}/20, Cash ${sc.piliers.tresorerie.score}/15.`;
+    const sc = controlsResult?.healthScore || {};
+    return `Le score global de santé financière de ${snap.metadata.denomination} est de ${sc.total} / 100 (« ${sc.mention} »). Répartition des piliers : Activité ${sc.piliers?.activite?.score}/20, Rentabilité ${sc.piliers?.rentabilite?.score}/25, Équilibre ${sc.piliers?.equilibre?.score}/20, Solvabilité ${sc.piliers?.solvabilite?.score}/20, Cash ${sc.piliers?.tresorerie?.score}/15.`;
   }
 
-  // Réponse synthétique globale par défaut
-  return `Pour l'exercice ${snap.metadata.anneeN}, ${snap.metadata.denomination} enregistre un CA de ${fmt(cr.chiffreAffaires.n)} FCFA, un EBE de ${fmt(cr.excedentBrutExploitation.n)} FCFA et un résultat net de ${fmt(cr.resultatNet.n)} FCFA. La Trésorerie Nette est de ${fmt(equilibre.tresorerieNette.n)} FCFA et le score de santé financière atteint ${controlsResult.healthScore.total} / 100. Posez-moi une question sur le CA, la rentabilité, le BFR, la dette ou la trésorerie pour obtenir une analyse détaillée.`;
+  return `Pour l'exercice ${snap.metadata.anneeN}, ${snap.metadata.denomination} enregistre un CA de ${fmt(cr.chiffreAffaires.n)} FCFA, un EBE de ${fmt(cr.excedentBrutExploitation.n)} FCFA et un résultat net de ${fmt(cr.resultatNet.n)} FCFA. La Trésorerie Nette est de ${fmt(equilibre.tresorerieNette.n)} FCFA et le score de santé financière atteint ${controlsResult?.healthScore?.total} / 100. Posez-moi une question sur le CA, la rentabilité, le BFR, la dette ou la trésorerie pour obtenir une analyse détaillée.`;
 }

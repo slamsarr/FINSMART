@@ -741,7 +741,7 @@ function setupAiAssistant(data) {
   const btn = document.getElementById('btnSendAiQuestion');
   if (!box || !input || !btn) return;
 
-  function ask(q) {
+  async function ask(q) {
     if (!q || !q.trim()) return;
     const userMsg = document.createElement('div');
     userMsg.style.cssText = 'background:var(--brand); color:#fff; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-end; max-width:85%;';
@@ -750,14 +750,31 @@ function setupAiAssistant(data) {
     input.value = '';
     box.scrollTop = box.scrollHeight;
 
-    setTimeout(() => {
-      const answer = askFinancialAnalyst(q, data.snapshot, data.metricsResult, data.controlsResult);
-      const aiMsg = document.createElement('div');
-      aiMsg.style.cssText = 'background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
-      aiMsg.innerHTML = `<strong>FINSMART Analyste IA :</strong><br>${esc(answer)}`;
-      box.appendChild(aiMsg);
-      box.scrollTop = box.scrollHeight;
-    }, 400);
+    const loadingId = 'ai-loading-' + Date.now();
+    const aiMsg = document.createElement('div');
+    aiMsg.style.cssText = 'background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
+    aiMsg.innerHTML = `<strong style="display:flex; align-items:center; gap:6px;"><span>${ICONS.assistant}</span> FINSMART Analyste IA (Gemini) :</strong><div style="margin-top:6px; color:#64748b; font-style:italic;" id="${loadingId}">Analyse financière en cours...</div>`;
+    box.appendChild(aiMsg);
+    box.scrollTop = box.scrollHeight;
+
+    try {
+      const answer = await askFinancialAnalyst(q, data.snapshot, data.metricsResult, data.controlsResult);
+      const targetDiv = document.getElementById(loadingId);
+      if (targetDiv) {
+        // Rendu propre avec saut de lignes et gras
+        const formatted = esc(answer)
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n\n/g, '<br><br>')
+          .replace(/\n/g, '<br>');
+        targetDiv.outerHTML = `<div style="margin-top:6px; line-height:1.6;">${formatted}</div>`;
+      }
+    } catch (e) {
+      const targetDiv = document.getElementById(loadingId);
+      if (targetDiv) {
+        targetDiv.outerHTML = `<div style="margin-top:6px; color:#dc2626;">Désolé, une erreur est survenue lors de l'analyse financière.</div>`;
+      }
+    }
+    box.scrollTop = box.scrollHeight;
   }
 
   btn.addEventListener('click', () => ask(input.value));

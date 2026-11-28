@@ -604,7 +604,7 @@ function renderFullDashboardUI(container, data) {
 
           <div id="aiChatBox" style="height:320px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:16px; background:#fbfcfb; display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
             <div style="background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; max-width:85%;">
-              Bonjour ! Je suis <strong>FINSMART Analyste IA</strong>, propulsé par Google Gemini. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
+              Bonjour ! Je suis <strong>FINSMART Analyste IA</strong>. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
             </div>
           </div>
 
@@ -664,7 +664,7 @@ function renderFullDashboardUI(container, data) {
               <label style="font-size:13px; font-weight:700; color:var(--ink);">Informations ou faits marquants de gestion :</label>
               <textarea id="txtExtraNotes" class="search" style="width:100%; height:110px; resize:vertical; font-size:12.5px; padding:10px; border-radius:8px; border:1px solid var(--line);" placeholder="Ex: La hausse du BFR est due à la constitution d'un stock de réserve pour un marché de 180M FCFA signé en décembre ; un accord de rééchelonnement de prêt a été obtenu..."></textarea>
               <button type="button" class="btn primary sm" id="btnRunRefinement" style="align-self:flex-start; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
-                <span>🚀</span> Affiner l'analyse financière avec Gemini
+                <span>🚀</span> Affiner l'analyse financière avec Finsmart
               </button>
             </div>
           </div>
@@ -835,7 +835,7 @@ function setupAiAssistant(data) {
     const loadingId = 'ai-loading-' + Date.now();
     const aiMsg = document.createElement('div');
     aiMsg.style.cssText = 'background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
-    aiMsg.innerHTML = `<strong style="display:flex; align-items:center; gap:6px;"><span>${ICONS.assistant}</span> FINSMART Analyste IA (Gemini) :</strong><div style="margin-top:6px; color:#64748b; font-style:italic;" id="${loadingId}">Analyse financière en cours...</div>`;
+    aiMsg.innerHTML = `<strong style="display:flex; align-items:center; gap:6px;"><span>${ICONS.assistant}</span> FINSMART Analyste IA :</strong><div style="margin-top:6px; color:#64748b; font-style:italic;" id="${loadingId}">Analyse financière en cours...</div>`;
     box.appendChild(aiMsg);
     box.scrollTop = box.scrollHeight;
 
@@ -993,7 +993,7 @@ function setupAiAssistant(data) {
       }
 
       btnRun.disabled = true;
-      btnRun.innerHTML = '<span>⏳</span> Affinement par Gemini en cours...';
+      btnRun.innerHTML = '<span>⏳</span> Affinement par Finsmart en cours...';
 
       try {
         const result = await refineFinancialAnalysisWithExtras(uploadedExtras, data.snapshot, data.metricsResult, data.controlsResult);
@@ -1017,7 +1017,7 @@ function setupAiAssistant(data) {
         alert('Erreur lors de l\'affinement : ' + err.message);
       } finally {
         btnRun.disabled = false;
-        btnRun.innerHTML = '<span>🚀</span> Affiner l\'analyse financière avec Gemini';
+        btnRun.innerHTML = '<span>🚀</span> Affiner l\'analyse financière avec Finsmart';
       }
     });
   }

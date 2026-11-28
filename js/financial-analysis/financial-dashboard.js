@@ -17,6 +17,7 @@ import {
   exportStrategicNoteDoc, 
   exportExecutiveSummaryDoc, 
   downloadOfficialLiasseXlsx, 
+  export100MetricsToExcel,
   printIsolatedHtml,
   printOfficialA4FinancialReport 
 } from './financial-exports.js';
@@ -126,8 +127,8 @@ function renderFullDashboardUI(container, data) {
           <button type="button" class="btn sm" id="btnPrintAnalysisReport" style="background:#f59e0b; border:1px solid #d97706; color:#123a32; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
             ${ICONS.printer} <span>Imprimer Rapport A4</span>
           </button>
-          <button type="button" class="btn sm" id="btnExportAnalysisXlsx" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            ${ICONS.excel} <span>Exporter (.csv)</span>
+          <button type="button" class="btn sm" id="btnExportAnalysisXlsx" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Exporter le catalogue des 100 indicateurs financiers sous format Excel (.xlsx)">
+            ${ICONS.excel} <span>100 Indicateurs (.xlsx)</span>
           </button>
           ${exercise?.id ? `
             <button type="button" class="btn sm" onclick="location.hash='#/dossier/${exercise.id}'" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Revenir dans les étapes du dossier">
@@ -292,8 +293,8 @@ function renderFullDashboardUI(container, data) {
             <button type="button" class="btn sm" id="btnPrintExecSummary" style="background:#0f766e; border:1px solid #0d9488; color:#ffffff; font-weight:800; font-size:12px; padding:8px 16px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
               <span>🖨️</span> <span>Imprimer Synthèse (A4)</span>
             </button>
-            <button type="button" class="btn sm" id="btnExportMetricsCsv" style="background:#ffffff; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; font-size:12px; padding:8px 14px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-              <span>📊</span> <span>100 Indicateurs (.csv)</span>
+            <button type="button" class="btn sm" id="btnExportMetricsCsv" style="background:#ffffff; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; font-size:12px; padding:8px 14px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;" title="Exporter le catalogue complet des 100 indicateurs sous format Excel (.xlsx)">
+              <span>📊</span> <span>100 Indicateurs (.xlsx)</span>
             </button>
           </div>
         </div>
@@ -1181,12 +1182,12 @@ function setupExportButtons(data) {
     printOfficialA4FinancialReport(data);
   });
 
-  // Export CSV de tous les indicateurs financiers
+  // Export Excel du catalogue complet des 100 indicateurs financiers (avec fiche de synthèse)
   document.getElementById('btnExportAnalysisXlsx')?.addEventListener('click', () => {
-    exportAnalysisToCsvOrExcel(data);
+    export100MetricsToExcel(data);
   });
   document.getElementById('btnExportMetricsCsv')?.addEventListener('click', () => {
-    exportAnalysisToCsvOrExcel(data);
+    export100MetricsToExcel(data);
   });
 
   // Téléchargement du classeur Excel officiel de la liasse DGID (.xlsx)
@@ -1235,16 +1236,5 @@ function setupExportButtons(data) {
 }
 
 function exportAnalysisToCsvOrExcel(data) {
-  const { metricsResult, snapshot } = data;
-  let csv = 'Famille;N°;Code;Indicateur;Valeur N;Valeur N-1;Variation Absolue;Variation %;Unité;Statut;Formule\n';
-  metricsResult.metrics.forEach(m => {
-    csv += `"${m.family}";${m.num};"${m.code}";"${m.label}";${m.valN ?? ''};${m.valN1 ?? ''};${m.varAbs ?? ''};${m.varPct ?? ''};"${m.unit}";"${m.status}";"${m.formula}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `FINSMART_Analyse_100_Indicateurs_${snapshot.metadata.anneeN}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  export100MetricsToExcel(data);
 }

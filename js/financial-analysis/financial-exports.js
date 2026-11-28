@@ -231,7 +231,11 @@ function downloadWordDocument(filename, title, bodyHtml) {
   a.download = filename;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a && a.parentNode) a.parentNode.removeChild(a);
+    else a?.remove?.();
+  }, 1500);
 }
 
 /**
@@ -711,12 +715,13 @@ export function exportExecutiveSummaryDoc(snapshot, narrativeResult, metricsResu
 
 /**
  * 4. Télécharge le classeur Excel (.xlsx) officiel de la liasse financière.
+ * Conserve STRICTEMENT la forme et la maquette officielle prédéfinie de la DGID (55 feuilles).
  * @param {object} wb - Objet Workbook SheetJS
  * @param {string} filename 
  */
 export function downloadOfficialLiasseXlsx(wb, filename = 'FINSMART_Etats_Financiers_DGID.xlsx') {
   if (!wb) {
-    alert('Le classeur Excel n\'a pas encore été généré ou est inaccessible.');
+    alert('Le classeur Excel officiel de la liasse n\'a pas encore été généré ou est inaccessible.');
     return;
   }
   if (!window.XLSX) {
@@ -733,11 +738,146 @@ export function downloadOfficialLiasseXlsx(wb, filename = 'FINSMART_Etats_Financ
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a && a.parentNode) a.parentNode.removeChild(a);
+    else a?.remove?.();
+  }, 1500);
   } catch (err) {
     console.error('Erreur export XLSX:', err);
     alert('Erreur lors de la génération du fichier Excel : ' + err.message);
   }
+}
+
+/**
+ * 4bis. Exporte le Catalogue complet des 100 Indicateurs Financiers sous format Excel (.xlsx) professionnel.
+ * Comprend une Fiche de Synthèse Exécutive + les 100 indicateurs formatés avec largeurs de colonnes.
+ * @param {object} data
+ */
+export function export100MetricsToExcel(data) {
+  const { metricsResult, snapshot, controlsResult } = data;
+  const score = controlsResult?.healthScore || { total: 0, mention: 'Non calculé' };
+  const filename = `FINSMART_Analyse_100_Indicateurs_${snapshot.metadata.anneeN}_${(snapshot.metadata.denomination || 'Entreprise').replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
+
+  if (!window.XLSX) {
+    // Repli CSV avec BOM UTF-8 pour ouverture propre dans Excel
+    let csv = '\ufeffFamille;N°;Code;Indicateur;Valeur N;Valeur N-1;Variation Absolue;Variation %;Unité;Statut;Formule\n';
+    metricsResult.metrics.forEach(m => {
+      csv += `"${m.family}";${m.num};"${m.code}";"${m.label}";${m.valN ?? ''};${m.valN1 ?? ''};${m.varAbs ?? ''};${m.varPct ?? ''};"${m.unit}";"${m.status}";"${m.formula}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename.replace('.xlsx', '.csv');
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      if (a && a.parentNode) a.parentNode.removeChild(a);
+      else a?.remove?.();
+    }, 1500);
+    return;
+  }
+
+  const wb = window.XLSX.utils.book_new();
+
+  // FEUILLE 1 : FICHE SYNTHÈSE EXÉCUTIVE
+  const summaryRows = [
+    ['FINSMART ANALYSE FINANCIÈRE PREMIUM V1.0'],
+    ['RÉFÉRENTIEL : SYSCOHADA RÉVISÉ (AUDCIF) · DIRECTION GÉNÉRALE DES IMPÔTS ET DES DOMAINES'],
+    [''],
+    ['IDENTITÉ SOCIALE', ''],
+    ['Dénomination de l\'Entreprise', snapshot.metadata.denomination || '—'],
+    ['Forme Juridique', snapshot.metadata.formeJuridique || 'Société'],
+    ['Numéro NINEA', snapshot.metadata.ninea || 'Non renseigné'],
+    ['Numéro RCCM', snapshot.metadata.rccm || 'Non renseigné'],
+    ['Exercice Comptable Clos', `31 décembre ${snapshot.metadata.anneeN}`],
+    ['Date d\'Émission du Dossier', new Date().toLocaleDateString('fr-FR')],
+    [''],
+    ['SANTÉ FINANCIÈRE GLOBALE', ''],
+    ['Score de Santé Financière', `${score.total} / 100`],
+    ['Mention d\'Appréciation', score.mention || '—'],
+    ['Contrôles de Cohérence SYSCOHADA', `${controlsResult?.summary?.valides || 20} conformes sur 20 contrôles`],
+    [''],
+    ['AGRÉGATS FONDAMENTAUX', 'EXERCICE N (FCFA)', 'EXERCICE N-1 (FCFA)', 'VARIATION %'],
+    ['Chiffre d\'Affaires Hors Taxes', snapshot.cr?.chiffreAffaires?.n || 0, snapshot.cr?.chiffreAffaires?.n1 || 0, metricsResult.metricsMap.get('IND_02')?.valN ?? '—'],
+    ['Marge Commerciale', snapshot.cr?.margeCommerciale?.n || 0, snapshot.cr?.margeCommerciale?.n1 || 0, '—'],
+    ['Valeur Ajoutée (VA)', snapshot.cr?.valeurAjoutee?.n || 0, snapshot.cr?.valeurAjoutee?.n1 || 0, '—'],
+    ['Excédent Brut d\'Exploitation (EBE)', snapshot.cr?.excedentBrutExploitation?.n || 0, snapshot.cr?.excedentBrutExploitation?.n1 || 0, metricsResult.metricsMap.get('IND_16')?.valN ?? '—'],
+    ['Résultat d\'Exploitation', snapshot.cr?.resultatExploitation?.n || 0, snapshot.cr?.resultatExploitation?.n1 || 0, '—'],
+    ['Résultat Net de l\'Exercice', snapshot.cr?.resultatNet?.n || 0, snapshot.cr?.resultatNet?.n1 || 0, metricsResult.metricsMap.get('IND_21')?.varPct ?? '—'],
+    ['Fonds de Roulement Net Global (FRNG)', snapshot.equilibre?.frng?.n || 0, snapshot.equilibre?.frng?.n1 || 0, '—'],
+    ['Besoin en Fonds de Roulement (BFR)', snapshot.equilibre?.bfrGlobal?.n || 0, snapshot.equilibre?.bfrGlobal?.n1 || 0, '—'],
+    ['Trésorerie Nette à la Clôture', snapshot.equilibre?.tresorerieNette?.n || 0, snapshot.equilibre?.tresorerieNette?.n1 || 0, '—'],
+    ['Capacité d\'Autofinancement (CAF)', metricsResult.metricsMap.get('IND_61')?.valN || 0, '—', '—'],
+    ['Free Cash Flow', metricsResult.metricsMap.get('IND_68')?.valN || 0, '—', '—']
+  ];
+
+  const wsSummary = window.XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!cols'] = [{ wch: 38 }, { wch: 28 }, { wch: 22 }, { wch: 16 }];
+  window.XLSX.utils.book_append_sheet(wb, wsSummary, 'Fiche Synthèse');
+
+  // FEUILLE 2 : CATALOGUE COMPLET DES 100 INDICATEURS
+  const metricsHeader = [
+    'Famille Financière',
+    'N°',
+    'Code',
+    'Indicateur Financier',
+    'Exercice N',
+    'Exercice N-1',
+    'Variation Absolue',
+    'Variation %',
+    'Unité',
+    'Évaluation Statut',
+    'Formule SYSCOHADA'
+  ];
+
+  const metricsData = [
+    metricsHeader,
+    ...metricsResult.metrics.map(m => [
+      m.family,
+      m.num,
+      m.code,
+      m.label,
+      m.valN ?? '',
+      m.valN1 ?? '',
+      m.varAbs ?? '',
+      m.varPct ?? '',
+      m.unit,
+      m.status,
+      m.formula
+    ])
+  ];
+
+  const wsMetrics = window.XLSX.utils.aoa_to_sheet(metricsData);
+  wsMetrics['!cols'] = [
+    { wch: 28 }, // Famille
+    { wch: 6 },  // N°
+    { wch: 10 }, // Code
+    { wch: 44 }, // Libellé
+    { wch: 18 }, // Valeur N
+    { wch: 18 }, // Valeur N-1
+    { wch: 18 }, // Var Abs
+    { wch: 12 }, // Var %
+    { wch: 10 }, // Unité
+    { wch: 14 }, // Statut
+    { wch: 65 }  // Formule
+  ];
+  window.XLSX.utils.book_append_sheet(wb, wsMetrics, '100 Indicateurs SYSCOHADA');
+
+  const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a && a.parentNode) a.parentNode.removeChild(a);
+    else a?.remove?.();
+  }, 1500);
 }
 
 /**

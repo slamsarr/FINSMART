@@ -11,7 +11,8 @@ import { runFinancialControls } from './financial-controls.js';
 import { generateExpertNarrative, askFinancialAnalyst, generateMissingRequirements, refineFinancialAnalysisWithExtras } from './financial-ai.js';
 import { buildFinancialStatementsHtml, setupFinancialStatementsTabs, openFinancialStatementsModal } from './financial-statements-viewer.js';
 import { runTaxAudit } from './financial-tax-audit.js';
-import { generateManagementReportData, buildManagementReportHtml, downloadManagementReportDoc } from './financial-management-report.js';
+import { generateManagementReportData, buildManagementReportHtml, downloadManagementReportDoc, printManagementReport } from './financial-management-report.js';
+import { exportManagementReportDoc, exportStrategicNoteDoc, exportExecutiveSummaryDoc, downloadOfficialLiasseXlsx, printIsolatedHtml } from './financial-exports.js';
 import { ICONS } from './financial-icons.js';
 
 const fmt = n => (typeof n === 'number' ? (Math.round(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ') : String(n ?? ''));
@@ -106,24 +107,27 @@ function renderFullDashboardUI(container, data) {
           <button type="button" class="btn sm" id="btnHeaderRefineAnalysis" style="background:linear-gradient(135deg, #e9b949 0%, #d97706 100%); color:#123a32; font-weight:800; border:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 8px rgba(233,185,73,0.35);" title="Renforcer et personnaliser cette analyse financière avec vos pièces et faits de gestion">
             <span>🚀</span> <span>Renforcer l'analyse</span>
           </button>
+          <button type="button" class="btn sm" id="btnHeaderDownloadLiasse" style="background:#0284c7; border:1px solid #0369a1; color:#ffffff; font-weight:800; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(2,132,199,0.25);" title="Télécharger la liasse financière officielle complète en format Excel (.xlsx)">
+            <span>📥</span> <span>Liasse (.xlsx)</span>
+          </button>
           <button type="button" class="btn sm" id="btnHeaderViewEtats" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Visualiser les états financiers officiels (55 feuilles et 36 notes) avant téléchargement">
             <span>👁️</span> <span>Visualiser les états</span>
           </button>
           <button type="button" class="btn sm" id="btnDownloadReportDoc" style="background:#1e40af; border:1px solid #3b82f6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Télécharger le Rapport de Gestion & Résolutions d'AGO au format Word (.doc)">
             ${ICONS.word} <span>Rapport AGO (.doc)</span>
           </button>
-          <button type="button" class="btn gold sm" id="btnPrintAnalysisReport" style="display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" class="btn sm" id="btnPrintAnalysisReport" style="background:#f59e0b; border:1px solid #d97706; color:#123a32; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
             ${ICONS.printer} <span>Imprimer Rapport A4</span>
           </button>
-          <button type="button" class="btn ghost sm" id="btnExportAnalysisXlsx" style="color:#fff; border-color:rgba(255,255,255,0.3); display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" class="btn sm" id="btnExportAnalysisXlsx" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;">
             ${ICONS.excel} <span>Exporter (.csv)</span>
           </button>
           ${exercise?.id ? `
-            <button type="button" class="btn ghost sm" onclick="location.hash='#/dossier/${exercise.id}'" style="color:#fff; border-color:rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:6px;" title="Revenir dans les étapes du dossier">
+            <button type="button" class="btn sm" onclick="location.hash='#/dossier/${exercise.id}'" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Revenir dans les étapes du dossier">
               <span>📁</span> <span>Dossier</span>
             </button>
           ` : ''}
-          <button type="button" class="btn ghost sm" data-go="dashboard" style="color:#fff; border-color:rgba(255,255,255,0.3); display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" class="btn sm" data-go="dashboard" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;">
             ${ICONS.back} <span>Tous les dossiers</span>
           </button>
         </div>
@@ -156,8 +160,8 @@ function renderFullDashboardUI(container, data) {
     <!-- ONGLETS DE NAVIGATION DU MODULE D'ANALYSE (FINTECH PILLS) -->
     <div class="analysis-tabs-nav" id="analysisTabsNav">
       <button class="analysis-tab-btn active" data-tab="vue-ensemble">${ICONS.overview} <span>Vue d'ensemble</span></button>
-      <button class="analysis-tab-btn" data-tab="renforcement" style="background:rgba(233,185,73,0.18); border:1px solid #e9b949; color:#b45309; font-weight:800;">
-        <span>🚀</span> <span>Renforcer l'analyse (IA)</span>
+      <button class="analysis-tab-btn" data-tab="renforcement" style="background:#fef3c7; border:1.5px solid #d97706; color:#92400e; font-weight:800;">
+        <span>🚀</span> <span>Renforcer l'analyse avec Finsmart</span>
       </button>
       <button class="analysis-tab-btn" data-tab="sig">${ICONS.sig} <span>Soldes & Marges (SIG)</span></button>
       <button class="analysis-tab-btn" data-tab="structure">${ICONS.structure} <span>Structure & Bilan</span></button>
@@ -169,7 +173,7 @@ function renderFullDashboardUI(container, data) {
       <button class="analysis-tab-btn" data-tab="fiscalite">${ICONS.fiscalite} <span>Audit Fiscal DGID</span></button>
       <button class="analysis-tab-btn" data-tab="rapport-gestion">${ICONS.rapport} <span>Rapport de Gestion & AGO</span></button>
       <button class="analysis-tab-btn" data-tab="scenarios">${ICONS.scenarios} <span>Scénarios N+1</span></button>
-      <button class="analysis-tab-btn" data-tab="assistant">${ICONS.assistant} <span>Chat Analyste IA</span></button>
+      <button class="analysis-tab-btn" data-tab="assistant">${ICONS.assistant} <span>Chat Analyste Finsmart</span></button>
       <button class="analysis-tab-btn" data-tab="etats-officiels"><span>📑</span> <span>États financiers (55 Feuilles)</span></button>
     </div>
 
@@ -241,11 +245,11 @@ function renderFullDashboardUI(container, data) {
                 <span>🚀</span> Renforcer et Personnaliser cette Analyse Financière avec Finsmart
               </h3>
               <p style="margin:0; font-size:12.5px; color:#475569; line-height:1.5;">
-                L'analyse officielle de base (100 indicateurs, conformité SYSCOHADA et score de santé financière globale) est déjà entièrement calculée et consultable ci-dessous. Vous pouvez l'enrichir et l'approfondir à tout moment en apportant des documents de gestion ou en répondant aux suggestions de l'IA.
+                L'analyse officielle de base (100 indicateurs, conformité SYSCOHADA et score de santé financière globale) est déjà entièrement calculée et consultable ci-dessous. Vous pouvez l'enrichir et l'approfondir à tout moment en apportant des documents de gestion ou en répondant aux suggestions de Finsmart.
               </p>
             </div>
             <div style="display:flex; gap:10px; align-items:center;">
-              <button type="button" class="btn primary sm" id="btnGoToRefinement" style="font-weight:800; display:inline-flex; align-items:center; gap:6px; padding:9px 18px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+              <button type="button" class="btn sm" id="btnGoToRefinement" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; font-weight:800; font-size:13px; padding:10px 20px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 3px 10px rgba(18,58,50,0.25); text-decoration:none;">
                 <span>🚀</span> <span>Renforcer l'analyse maintenant ➔</span>
               </button>
             </div>
@@ -262,6 +266,29 @@ function renderFullDashboardUI(container, data) {
           ${renderKpiCard('Besoin en Fonds de Roulement (BFRE)', bfre.valN, bfre.valN1, bfre.varPct, '%', 'IND_42')}
           ${renderKpiCard('Trésorerie Nette', tn.valN, tn.valN1, tn.varPct, '%', 'IND_45')}
           ${renderKpiCard('Free Cash Flow', fcf.valN, null, null, 'FCFA', 'IND_68')}
+        </div>
+
+        <!-- BARRE D'ACTIONS STRATÉGIQUES : TÉLÉCHARGEMENT DES DOCUMENTS DE DIRECTION -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 18px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+          <div>
+            <div style="font-weight:800; color:#123a32; font-size:13.5px; display:flex; align-items:center; gap:6px;">
+              <span>📑</span> Documents Décisionnels & Diagnostic de Direction
+            </div>
+            <div style="font-size:11.5px; color:#64748b; margin-top:2px;">
+              Téléchargez les livrables d'analyse financière sous format formel Microsoft Word (.doc) ou imprimez en haute résolution (A4).
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn sm" id="btnDlExecSummaryDoc" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; font-weight:800; font-size:12px; padding:8px 16px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(18,58,50,0.2);">
+              <span>📥</span> <span>Synthèse Décisionnelle (.doc)</span>
+            </button>
+            <button type="button" class="btn sm" id="btnPrintExecSummary" style="background:#0f766e; border:1px solid #0d9488; color:#ffffff; font-weight:800; font-size:12px; padding:8px 16px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <span>🖨️</span> <span>Imprimer Synthèse (A4)</span>
+            </button>
+            <button type="button" class="btn sm" id="btnExportMetricsCsv" style="background:#ffffff; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; font-size:12px; padding:8px 14px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <span>📊</span> <span>100 Indicateurs (.csv)</span>
+            </button>
+          </div>
         </div>
 
         <!-- SYNTHÈSE EXÉCUTIVE ET RECOMMANDATIONS -->
@@ -318,15 +345,15 @@ function renderFullDashboardUI(container, data) {
                 L'analyse officielle de votre entreprise (100 indicateurs, 20 contrôles de cohérence SYSCOHADA et score de santé globale) est déjà prête. Pour approfondir le diagnostic, expliquer des variations atypiques et obtenir des recommandations stratégiques sur-mesure, vous pouvez enrichir l'analyse avec vos pièces de gestion.
               </p>
             </div>
-            <button type="button" class="btn sm gold" id="btnRequestAiNeeds" style="display:inline-flex; align-items:center; gap:6px; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,0.1);">
-              <span>🎯</span> Que demande l'IA pour parfaire l'analyse ?
+            <button type="button" class="btn sm" id="btnRequestAiNeeds" style="background:#0f766e; border:1.5px solid #0d9488; color:#ffffff; font-weight:800; font-size:13px; padding:10px 18px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 3px 8px rgba(15,118,110,0.3); transition:all 0.15s ease;">
+              <span>📋</span> <span>Informations complémentaires</span>
             </button>
           </div>
 
-          <!-- LISTE DYNAMIQUE DES DOCUMENTS & QUESTIONS SUGGÉRÉS PAR L'IA -->
+          <!-- LISTE DYNAMIQUE DES DOCUMENTS & QUESTIONS SUGGÉRÉS PAR FINSMART -->
           <div id="aiRequirementsList" style="display:none; margin-bottom:20px; background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--brand); border-radius:8px; padding:16px;">
             <div style="font-weight:700; color:var(--brand); margin-bottom:10px; font-size:13.5px; display:flex; align-items:center; gap:6px;">
-              <span>📋</span> Éléments recommandés par l'IA au vu des états financiers de ${esc(snapshot.metadata.denomination)} :
+              <span>📋</span> Informations complémentaires recommandées par Finsmart au vu des états financiers de ${esc(snapshot.metadata.denomination)} :
             </div>
             <div id="aiRequirementsItems" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
@@ -341,7 +368,7 @@ function renderFullDashboardUI(container, data) {
               <p class="small muted" style="margin:6px 0 12px; line-height:1.4;">
                 Balance détaillée N, grand livre, relevés, tableau d'emprunts, inventaire de stocks ou note interne (.xlsx, .csv, .pdf, .docx, .txt)
               </p>
-              <label class="btn ghost sm" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+              <label style="background:#0284c7; border:1px solid #0369a1; color:#ffffff; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-weight:800; font-size:12.5px; padding:9px 18px; border-radius:6px; box-shadow:0 2px 6px rgba(2,132,199,0.25);">
                 <span>📎</span> Parcourir les fichiers
                 <input type="file" id="inputExtraFiles" accept=".xlsx,.xls,.csv,.pdf,.docx,.txt" multiple hidden>
               </label>
@@ -352,21 +379,34 @@ function renderFullDashboardUI(container, data) {
             <div style="display:flex; flex-direction:column; gap:8px;">
               <label style="font-size:13px; font-weight:700; color:var(--ink);">Faits marquants & contexte de gestion :</label>
               <textarea id="txtExtraNotes" class="search" style="width:100%; height:120px; resize:vertical; font-size:12.5px; padding:12px; border-radius:8px; border:1px solid var(--line); line-height:1.45;" placeholder="Ex: La hausse du BFR est liée à un stock de sécurité constitué pour un marché public de 180M FCFA signé en fin d'exercice ; un accord de rééchelonnement bancaire a été obtenu..."></textarea>
-              <button type="button" class="btn primary sm" id="btnRunRefinement" style="align-self:flex-start; display:inline-flex; align-items:center; gap:6px; font-weight:700; padding:8px 16px;">
+              <button type="button" class="btn sm" id="btnRunRefinement" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; align-self:flex-start; display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:13px; padding:10px 22px; border-radius:6px; cursor:pointer; box-shadow:0 3px 10px rgba(18,58,50,0.25);">
                 <span>🚀</span> Affiner l'analyse financière avec Finsmart
               </button>
             </div>
           </div>
 
           <!-- ZONE DU RÉSULTAT AFFINÉ -->
-          <div id="boxRefinementResult" style="display:none; margin-top:20px; background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-              <strong style="color:#166534; font-size:15px; display:flex; align-items:center; gap:6px;">
-                <span>✅</span> Note de Synthèse Approfondie & Recommandations Personnalisées
-              </strong>
-              <span id="refinementTimestamp" class="small muted"></span>
+          <div id="boxRefinementResult" style="display:none; margin-top:22px; background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:22px; box-shadow:0 4px 14px rgba(22,101,52,0.08);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; border-bottom:1px solid #bbf7d0; padding-bottom:12px;">
+              <div>
+                <strong style="color:#166534; font-size:16px; display:flex; align-items:center; gap:6px;">
+                  <span>✅</span> Note de Synthèse Approfondie & Recommandations Personnalisées
+                </strong>
+                <span id="refinementTimestamp" class="small muted" style="margin-top:2px; display:block;"></span>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn sm" id="btnDownloadRefinementDoc" style="background:#166534; border:1px solid #15803d; color:#ffffff; font-weight:800; font-size:12px; padding:8px 16px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(22,101,52,0.25);">
+                  <span>📥</span> <span>Télécharger la Note (.doc / Word)</span>
+                </button>
+                <button type="button" class="btn sm" id="btnPrintRefinementDoc" style="background:#ffffff; border:1.5px solid #166534; color:#166534; font-weight:800; font-size:12px; padding:8px 16px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <span>🖨️</span> <span>Imprimer la Note (A4)</span>
+                </button>
+                <button type="button" class="btn sm" id="btnCopyRefinementText" style="background:#f1f5f9; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; font-size:12px; padding:8px 12px; border-radius:6px; cursor:pointer;">
+                  <span>📋</span> <span>Copier</span>
+                </button>
+              </div>
             </div>
-            <div id="refinementContent" style="font-size:13.5px; line-height:1.65; color:#1e293b; white-space:pre-wrap;"></div>
+            <div id="refinementContent" style="font-size:13.5px; line-height:1.65; color:#1e293b; white-space:pre-wrap; background:#ffffff; padding:16px; border-radius:8px; border:1px solid #dcfce7;"></div>
           </div>
         </div>
       </div>
@@ -655,11 +695,11 @@ function renderFullDashboardUI(container, data) {
               <p class="muted small" style="margin:0;">Document juridique officiel conforme aux articles 138 à 144 et 346 de l'AUDSCGIE.</p>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <button type="button" class="btn primary sm" id="btnDownloadReportDocPane" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+              <button type="button" class="btn sm" id="btnDownloadReportDocPane" style="background:#1e40af; border:1px solid #1d4ed8; color:#ffffff; font-weight:800; font-size:12.5px; padding:8px 18px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(30,64,175,0.25);">
                 ${ICONS.word} <span>Télécharger le Rapport (.doc / Word)</span>
               </button>
-              <button type="button" class="btn ghost sm" onclick="window.print()" style="display:inline-flex; align-items:center; gap:6px;">
-                ${ICONS.printer} <span>Imprimer la liasse juridique</span>
+              <button type="button" class="btn sm" id="btnPrintReportDocPane" style="background:#ffffff; border:1.5px solid #0f766e; color:#123a32; font-weight:800; font-size:12.5px; padding:8px 18px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                ${ICONS.printer} <span>Imprimer la liasse juridique (A4)</span>
               </button>
             </div>
           </div>
@@ -694,21 +734,21 @@ function renderFullDashboardUI(container, data) {
         </div>
       </div>
 
-      <!-- 12. FINSMART ANALYSTE IA (ASSISTANT CONVERSATIONNEL) -->
+      <!-- 12. FINSMART ANALYSTE (ASSISTANT CONVERSATIONNEL) -->
       <div class="analysis-tab-pane" id="pane-assistant" hidden>
         <div class="card" style="max-width:850px; margin:0 auto; margin-bottom:20px;">
-          <h2 style="display:flex; align-items:center; gap:8px;">${ICONS.assistant} FINSMART Analyste IA – Votre copilote financier</h2>
-          <p class="muted small">Interrogez l'intelligence artificielle sur les états financiers réels de ${esc(snapshot.metadata.denomination)}.</p>
+          <h2 style="display:flex; align-items:center; gap:8px;">${ICONS.assistant} FINSMART Analyste – Votre copilote financier</h2>
+          <p class="muted small">Interrogez Finsmart sur les états financiers réels de ${esc(snapshot.metadata.denomination)}.</p>
 
           <div id="aiChatBox" style="height:320px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:16px; background:#fbfcfb; display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
             <div style="background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; max-width:85%;">
-              Bonjour ! Je suis <strong>FINSMART Analyste IA</strong>. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
+              Bonjour ! Je suis <strong>FINSMART Analyste</strong>. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
             </div>
           </div>
 
           <div style="display:flex; gap:8px;">
             <input type="text" id="aiQuestionInput" class="search" placeholder="Ex: Pourquoi ma trésorerie a baissé ? Mon endettement est-il risqué ?" style="flex:1;">
-            <button type="button" class="btn primary" id="btnSendAiQuestion">Envoyer</button>
+            <button type="button" class="btn sm" id="btnSendAiQuestion" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; font-weight:800; padding:8px 18px; border-radius:6px; cursor:pointer;">Envoyer</button>
           </div>
 
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
@@ -725,7 +765,7 @@ function renderFullDashboardUI(container, data) {
             💡 <strong>Vous disposez de pièces de gestion ou de précisions qualitatives ?</strong><br>
             <span style="font-size:12px; color:#64748b;">(Grand livre, balance détaillée, inventaire, rééchelonnement bancaire, faits marquants de gestion)</span>
           </p>
-          <button type="button" class="btn sm gold" id="btnSwitchToRefinementFromAssistant" style="font-weight:800; display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" class="btn sm" id="btnSwitchToRefinementFromAssistant" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; font-weight:800; font-size:13px; padding:10px 20px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 3px 10px rgba(18,58,50,0.25);">
             <span>🚀</span> <span>Accéder au Cockpit de Renforcement de l'Analyse</span>
           </button>
         </div>
@@ -903,7 +943,7 @@ function setupAiAssistant(data) {
     const loadingId = 'ai-loading-' + Date.now();
     const aiMsg = document.createElement('div');
     aiMsg.style.cssText = 'background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
-    aiMsg.innerHTML = `<strong style="display:flex; align-items:center; gap:6px;"><span>${ICONS.assistant}</span> FINSMART Analyste IA :</strong><div style="margin-top:6px; color:#64748b; font-style:italic;" id="${loadingId}">Analyse financière en cours...</div>`;
+    aiMsg.innerHTML = `<strong style="display:flex; align-items:center; gap:6px;"><span>${ICONS.assistant}</span> FINSMART Analyste :</strong><div style="margin-top:6px; color:#64748b; font-style:italic;" id="${loadingId}">Analyse financière en cours...</div>`;
     box.appendChild(aiMsg);
     box.scrollTop = box.scrollHeight;
 
@@ -930,14 +970,14 @@ function setupAiAssistant(data) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(input.value); });
   document.querySelectorAll('.btn-suggest-q').forEach(b => b.addEventListener('click', () => ask(b.dataset.q)));
 
-  // GESTION DES RECOMMANDATIONS DE L'IA POUR PARFAIRE L'ANALYSE
+  // GESTION DES RECOMMANDATIONS DE FINSMART POUR PARFAIRE L'ANALYSE
   const btnNeeds = document.getElementById('btnRequestAiNeeds');
   const reqBox = document.getElementById('aiRequirementsList');
   const reqItems = document.getElementById('aiRequirementsItems');
   if (btnNeeds && reqBox && reqItems) {
     btnNeeds.addEventListener('click', async () => {
       btnNeeds.disabled = true;
-      btnNeeds.innerHTML = '<span>⏳</span> Analyse des besoins en cours...';
+      btnNeeds.innerHTML = '<span>⏳</span> Recherche des informations complémentaires...';
       try {
         const reqs = await generateMissingRequirements(data.snapshot, data.metricsResult, data.controlsResult);
         reqBox.style.display = 'block';
@@ -948,7 +988,7 @@ function setupAiAssistant(data) {
               <div style="font-size:11.5px; color:#475569; margin-top:2px;"><strong>Constat :</strong> ${esc(r.motif)}</div>
               <div style="font-size:11px; color:#166534; margin-top:2px;"><strong>Intérêt :</strong> ${esc(r.interet)} <span class="badge neutral" style="font-size:10px; margin-left:4px;">${esc(r.formats)}</span></div>
             </div>
-            <button type="button" class="btn sm ghost btn-prefill-need" data-title="${esc(r.titre)}" style="white-space:nowrap; font-size:11px;">
+            <button type="button" class="btn sm btn-prefill-need" data-title="${esc(r.titre)}" style="white-space:nowrap; font-size:11.5px; background:#f1f5f9; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; border-radius:5px; padding:5px 12px; cursor:pointer;">
               Fournir ce point →
             </button>
           </div>
@@ -967,7 +1007,7 @@ function setupAiAssistant(data) {
         console.error(err);
       } finally {
         btnNeeds.disabled = false;
-        btnNeeds.innerHTML = '<span>🎯</span> Que demande l\'IA pour parfaire l\'analyse ?';
+        btnNeeds.innerHTML = '<span>📋</span> Informations complémentaires';
       }
     });
   }
@@ -1045,12 +1085,13 @@ function setupAiAssistant(data) {
     });
   }
 
-  // GESTION DU BOUTON D'AFFINEMENT AVEC GEMINI
+  // GESTION DU BOUTON D'AFFINEMENT AVEC FINSMART
   const btnRun = document.getElementById('btnRunRefinement');
   const txtNotes = document.getElementById('txtExtraNotes');
   const boxResult = document.getElementById('boxRefinementResult');
   const resContent = document.getElementById('refinementContent');
   const resTime = document.getElementById('refinementTimestamp');
+  let lastRefinedText = '';
 
   if (btnRun && txtNotes && boxResult && resContent) {
     btnRun.addEventListener('click', async () => {
@@ -1065,6 +1106,7 @@ function setupAiAssistant(data) {
 
       try {
         const result = await refineFinancialAnalysisWithExtras(uploadedExtras, data.snapshot, data.metricsResult, data.controlsResult);
+        lastRefinedText = result.content;
         boxResult.style.display = 'block';
         resTime.textContent = 'Affiné à l\'instant';
         const formatted = esc(result.content)
@@ -1077,7 +1119,7 @@ function setupAiAssistant(data) {
         // Ajouter un message dans le chat pour signaler l'intégration
         const aiMsg = document.createElement('div');
         aiMsg.style.cssText = 'background:#f0fdf4; border:1px solid #86efac; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
-        aiMsg.innerHTML = `<strong style="color:#166534;">FINSMART Analyste IA :</strong><br>J'ai bien intégré vos pièces complémentaires (${uploadedExtras.documents.length} document(s) et note d'éclairage). L'analyse financière et mes prochaines réponses tiendront pleinement compte de ces éléments !`;
+        aiMsg.innerHTML = `<strong style="color:#166534;">FINSMART Analyste :</strong><br>J'ai bien intégré vos pièces complémentaires (${uploadedExtras.documents.length} document(s) et note d'éclairage). L'analyse financière et mes prochaines réponses tiendront pleinement compte de ces éléments !`;
         box.appendChild(aiMsg);
         box.scrollTop = box.scrollHeight;
       } catch (err) {
@@ -1088,18 +1130,80 @@ function setupAiAssistant(data) {
         btnRun.innerHTML = '<span>🚀</span> Affiner l\'analyse financière avec Finsmart';
       }
     });
+
+    document.getElementById('btnDownloadRefinementDoc')?.addEventListener('click', () => {
+      const text = lastRefinedText || resContent?.innerText || '';
+      if (!text) return;
+      exportStrategicNoteDoc(data.snapshot, text, data.metricsResult);
+    });
+
+    document.getElementById('btnPrintRefinementDoc')?.addEventListener('click', () => {
+      const text = resContent?.innerHTML || '';
+      if (!text) return;
+      printIsolatedHtml(`Note d'Orientation Stratégique - ${data.snapshot.metadata.denomination}`, `
+        <div style="border-bottom:2px solid #166534; padding-bottom:8px; margin-bottom:14px;">
+          <h2 style="color:#166534; margin:0;">${esc(data.snapshot.metadata.denomination)}</h2>
+          <div style="font-size:12px; color:#4b5563; margin-top:2px;">
+            Note d'Orientation Stratégique & Recommandations Décisionnelles · Exercice ${esc(data.snapshot.metadata.anneeN)} · Modèle SYSCOHADA Révisé
+          </div>
+        </div>
+        <div style="line-height:1.6; font-size:10pt;">${text}</div>
+      `);
+    });
+
+    document.getElementById('btnCopyRefinementText')?.addEventListener('click', async () => {
+      const text = lastRefinedText || resContent?.innerText || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const b = document.getElementById('btnCopyRefinementText');
+        if (b) {
+          b.innerHTML = '<span>✓</span> <span>Copié !</span>';
+          setTimeout(() => { b.innerHTML = '<span>📋</span> <span>Copier</span>'; }, 2000);
+        }
+      } catch (e) {
+        console.warn('Erreur copie presse-papier:', e);
+      }
+    });
   }
 }
 
 function setupExportButtons(data) {
+  // Impression du rapport d'analyse global
   document.getElementById('btnPrintAnalysisReport')?.addEventListener('click', () => {
     window.print();
   });
 
+  // Export CSV de tous les indicateurs financiers
   document.getElementById('btnExportAnalysisXlsx')?.addEventListener('click', () => {
     exportAnalysisToCsvOrExcel(data);
   });
+  document.getElementById('btnExportMetricsCsv')?.addEventListener('click', () => {
+    exportAnalysisToCsvOrExcel(data);
+  });
 
+  // Téléchargement du classeur Excel officiel de la liasse DGID (.xlsx)
+  document.getElementById('btnHeaderDownloadLiasse')?.addEventListener('click', () => {
+    const filename = `FINSMART_Etats_Financiers_DGID_${data.snapshot.metadata?.anneeN || 'N'}_${(data.snapshot.metadata?.denomination || 'Entreprise').replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
+    downloadOfficialLiasseXlsx(data.snapshot?.wb || data.wb, filename);
+  });
+
+  // Téléchargement Synthèse Décisionnelle (.doc / Word)
+  document.getElementById('btnDlExecSummaryDoc')?.addEventListener('click', () => {
+    exportExecutiveSummaryDoc(data.snapshot, data.narrativeResult, data.metricsResult, data.controlsResult);
+  });
+
+  // Impression A4 de la synthèse exécutive
+  document.getElementById('btnPrintExecSummary')?.addEventListener('click', () => {
+    const pane = document.getElementById('pane-vue-ensemble');
+    if (pane) {
+      printIsolatedHtml(`Synthèse Décisionnelle - ${data.snapshot.metadata.denomination}`, pane.innerHTML);
+    } else {
+      window.print();
+    }
+  });
+
+  // Téléchargement et impression du Rapport de Gestion & AGO
   document.getElementById('btnDownloadReportDoc')?.addEventListener('click', () => {
     downloadManagementReportDoc(data.managementReportData);
   });
@@ -1108,6 +1212,11 @@ function setupExportButtons(data) {
     downloadManagementReportDoc(data.managementReportData);
   });
 
+  document.getElementById('btnPrintReportDocPane')?.addEventListener('click', () => {
+    printManagementReport(data.managementReportData);
+  });
+
+  // Visualiseur des états officiels
   document.getElementById('btnHeaderViewEtats')?.addEventListener('click', () => {
     openFinancialStatementsModal(data.snapshot, { wb: data.snapshot?.wb || data.wb });
   });

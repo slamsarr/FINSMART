@@ -305,31 +305,19 @@ export function buildManagementReportHtml(data) {
   `;
 }
 
+import { exportManagementReportDoc, printIsolatedHtml } from './financial-exports.js';
+
 /**
- * Télécharge le rapport au format Microsoft Word (.doc) natif.
+ * Télécharge le rapport au format Microsoft Word (.doc) natif institutionnel.
  */
 export function downloadManagementReportDoc(data) {
-  const htmlContent = buildManagementReportHtml(data);
-  const header = `
-    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-    <head><meta charset='utf-8'><title>Rapport de Gestion & AGO - ${esc(data.metadata.denomination)}</title>
-    <style>
-      body { font-family: 'Segoe UI', Arial, sans-serif; }
-      table { border-collapse: collapse; width: 100%; }
-      th, td { border: 1px solid #d1d5db; padding: 6px 10px; }
-      th { background-color: #123a32; color: #ffffff; }
-    </style>
-    </head><body>
-  `;
-  const footer = '</body></html>';
-  const fullDoc = header + htmlContent + footer;
+  return exportManagementReportDoc(data);
+}
 
-  const blob = new Blob(['\ufeff', fullDoc], { type: 'application/msword;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `FINSMART_Rapport_Gestion_AGO_${data.metadata.anneeN}_${data.metadata.denomination.replace(/[^a-zA-Z0-9]/g, '_')}.doc`;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+/**
+ * Imprime le rapport de gestion de façon isolée au format A4 légal.
+ */
+export function printManagementReport(data) {
+  const htmlContent = buildManagementReportHtml(data);
+  printIsolatedHtml(`Rapport de Gestion & AGO - ${data.metadata.denomination}`, htmlContent);
 }

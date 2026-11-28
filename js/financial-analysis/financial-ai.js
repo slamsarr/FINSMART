@@ -1,6 +1,6 @@
 /**
  * FINSMART – Module Analyse Financière Intelligente Premium V1.0
- * Moteur 4 : Intelligence Artificielle financière, Synthèse exécutive & FINSMART Analyste IA
+ * Moteur 4 : Intelligence Financière, Synthèse exécutive & FINSMART Analyste
  * 
  * Règles impératives :
  * - Jamais d'invention de montants : chaque chiffre cité provient de financial-metrics.js.
@@ -157,8 +157,8 @@ const GEMINI_CONFIG = {
 };
 
 /**
- * Assistant interactif conversationnel « FINSMART Analyste IA »
- * Propulsé par Google Gemini avec les états financiers réels de l'entreprise.
+ * Assistant interactif conversationnel « FINSMART Analyste »
+ * Propulsé par Finsmart avec les états financiers réels de l'entreprise.
  */
 export async function askFinancialAnalyst(question, snap, metricsResult, controlsResult, extraContext = null) {
   if (!question || !String(question).trim()) return '';
@@ -200,7 +200,7 @@ export async function askFinancialAnalyst(question, snap, metricsResult, control
     keyFacts.push(`Documents annexes fournis : ${extraContext.documents.map(d => `${d.name} (${d.summary || 'pièce justificative jointe'})`).join(' ; ')}`);
   }
 
-  const systemPrompt = `Tu es "FINSMART Analyste IA – Votre copilote financier", un Directeur Financier et Expert-Comptable de haut niveau expert du référentiel SYSCOHADA.
+  const systemPrompt = `Tu es "FINSMART Analyste – Votre copilote financier", un Directeur Financier et Expert-Comptable de haut niveau expert du référentiel SYSCOHADA.
 Tu réponds aux dirigeants d'entreprise et directeurs financiers avec clarté, pertinence et professionnalisme.
 Directives impératives :
 1. Base-toi exclusivement sur les données financières réelles fournies ci-dessous. N'invente aucun chiffre.
@@ -239,7 +239,7 @@ ${keyFacts.join('\n')}`;
       }
     }
   } catch (err) {
-    console.warn('[FINSMART IA] Gemini indisponible, bascule sur règles locales:', err);
+    console.warn('[FINSMART] Modèle en ligne indisponible, bascule sur règles locales:', err);
   }
 
   // Repli automatique sur l'analyseur déterministe local
@@ -332,7 +332,7 @@ export async function generateMissingRequirements(snap, metricsResult, controlsR
     type: 'information',
     titre: 'Faits marquants de l\'exercice & carnet de commandes prévisionnel',
     motif: 'L\'analyse financière quantitative doit être éclairée par le contexte commercial réel et les perspectives opérationnelles.',
-    interet: 'Permet à l\'IA d\'adapter le diagnostic aux réalités sectorielles, gains de contrats majeurs ou investissements stratégiques.',
+    interet: 'Permet à Finsmart d\'adapter le diagnostic aux réalités sectorielles, gains de contrats majeurs ou investissements stratégiques.',
     formats: 'Texte libre ou PV d\'assemblée générale'
   });
 
@@ -357,7 +357,7 @@ export async function refineFinancialAnalysisWithExtras(extras, snap, metricsRes
     ? extras.documents.map((d, i) => `--- DOCUMENT ${i + 1} : ${d.name} ---\n${d.content ? d.content.slice(0, 3000) : '(Fichier joint enregistré)'}`).join('\n\n')
     : 'Aucun document numérique téléversé.';
 
-  const prompt = `Tu es "FINSMART Analyste IA", Directeur Financier et Expert-Comptable expert SYSCOHADA.
+  const prompt = `Tu es "FINSMART Analyste", Directeur Financier et Expert-Comptable expert SYSCOHADA.
 Tu disposes des comptes de ${metadata.denomination} pour l'exercice ${metadata.anneeN} :
 - CA : ${fmt(cr.chiffreAffaires?.n)} FCFA (Croissance : ${metricsMap.get('IND_02')?.valN ?? 'N/A'}%)
 - EBE : ${fmt(cr.excedentBrutExploitation?.n)} FCFA

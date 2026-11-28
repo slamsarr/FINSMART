@@ -3194,7 +3194,7 @@ async function renderAnalysisPage(dossierId) {
           <div style="font-size:48px; margin-bottom:12px;">📊</div>
           <h2>Aucun état financier disponible pour l'analyse</h2>
           <p class="muted" style="max-width:550px; margin:0 auto 20px auto;">
-            Pour accéder à l'Analyse Financière Intelligente Premium (100 indicateurs, diagnostic décisionnel, DuPont, simulateur N+1 et IA), créez un dossier et générez vos états financiers DGID.
+            Pour accéder à l'Analyse Financière Intelligente Premium (100 indicateurs, diagnostic décisionnel, DuPont, simulateur N+1 et assistant Finsmart), créez un dossier et générez vos états financiers DGID.
           </p>
           <button class="btn primary" onclick="location.hash='#/nouveau'">+ Créer un nouveau dossier</button>
         </div>

@@ -10,6 +10,7 @@
  */
 
 import { ICONS } from './financial-icons.js';
+import { printIsolatedHtml, downloadOfficialLiasseXlsx } from './financial-exports.js';
 
 const fmt = n => (typeof n === 'number' && !isNaN(n) ? (Math.round(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ') : (n === null || n === undefined || n === '' ? '—' : String(n)));
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,9 +47,12 @@ export function buildFinancialStatementsHtml(snapshot) {
           </div>
         </div>
 
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn sm outline" id="btnFsPrint" style="display:inline-flex; align-items:center; gap:6px;">
-            ${ICONS.printer} <span>Imprimer</span>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn sm" id="btnFsDownloadWorkbook" style="background:#0284c7; border:1px solid #0369a1; color:#fff; font-weight:800; display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:6px; box-shadow:0 2px 6px rgba(2,132,199,0.25); cursor:pointer;" title="Télécharger le classeur officiel Excel (.xlsx) complet avec 55 feuilles">
+            <span>📥</span> <span>Télécharger le classeur (.xlsx)</span>
+          </button>
+          <button type="button" class="btn sm" id="btnFsPrint" style="background:#f8fafc; border:1.5px solid #0f766e; color:#123a32; font-weight:800; display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:6px; cursor:pointer;" title="Imprimer la page active au format A4">
+            ${ICONS.printer} <span>Imprimer cette page (A4)</span>
           </button>
         </div>
       </div>
@@ -1243,8 +1247,22 @@ export function setupFinancialStatementsTabs(root, snapshot = {}) {
     });
   });
 
+  root.querySelector('#btnFsDownloadWorkbook')?.addEventListener('click', async () => {
+    let wb = snapshot.wb;
+    if (!wb) wb = await ensureFullWorkbook(snapshot);
+    if (!wb && window.state?.dossier?.lastWb) wb = window.state.dossier.lastWb;
+    const filename = `FINSMART_Etats_Financiers_DGID_${snapshot.metadata?.anneeN || 'N'}_${(snapshot.metadata?.denomination || 'Entreprise').replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
+    downloadOfficialLiasseXlsx(wb, filename);
+  });
+
   root.querySelector('#btnFsPrint')?.addEventListener('click', () => {
-    window.print();
+    const activePane = root.querySelector('.fs-tab-pane:not([hidden])');
+    const title = `${snapshot.metadata?.denomination || 'FINSMART'} - États Financiers`;
+    if (activePane) {
+      printIsolatedHtml(title, activePane.innerHTML);
+    } else {
+      window.print();
+    }
   });
 
   // Si l'onglet "all-sheets" est déjà visible
@@ -1353,7 +1371,18 @@ function initAllSheetsViewer(root, snapshot) {
   };
 
   printSheetBtn.onclick = () => {
-    window.print();
+    const s = OFFICIAL_SHEETS[currentIndex];
+    const sheetTitle = `${s.id} - ${s.title}`;
+    const content = container.innerHTML;
+    printIsolatedHtml(`${snapshot.metadata?.denomination || 'Entreprise'} - ${sheetTitle}`, `
+      <div style="margin-bottom:14px; border-bottom:2px solid #123a32; padding-bottom:8px;">
+        <h2 style="margin:0; color:#123a32; font-size:16px;">${esc(snapshot.metadata?.denomination)}</h2>
+        <div style="font-size:12px; color:#4b5563; margin-top:3px;">
+          Feuille officielle DGID : <strong>${esc(sheetTitle)}</strong> · Exercice clos le ${esc(snapshot.metadata?.anneeN)} · Modèle SYSCOHADA Révisé
+        </div>
+      </div>
+      ${content}
+    `);
   };
 
   if (searchInput) {
@@ -1422,8 +1451,10 @@ export function openFinancialStatementsModal(snapshot, options = {}) {
             <span style="color:#10b981;">●</span> Conforme au dépôt fiscal officiel DGID · Toutes les 55 feuilles consultables avant téléchargement.
           </div>
           <div style="display:flex; gap:10px; align-items:center;">
-            ${options.onDownload ? '<button type="button" class="btn primary sm" id="btnFsModalDl" style="font-weight:700;">📥 Télécharger le classeur officiel (.xlsx)</button>' : ''}
-            <button type="button" class="btn ghost sm" id="btnFsModalClose">Fermer</button>
+            <button type="button" class="btn sm" id="btnFsModalDl" style="background:#0284c7; border:1px solid #0369a1; color:#fff; font-weight:800; display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:6px; cursor:pointer;">
+              <span>📥</span> <span>Télécharger le classeur officiel (.xlsx)</span>
+            </button>
+            <button type="button" class="btn sm" id="btnFsModalClose" style="background:#f1f5f9; border:1.5px solid #94a3b8; color:#0f172a; font-weight:700; padding:8px 16px; border-radius:6px; cursor:pointer;">Fermer</button>
           </div>
         </div>
       </div>
@@ -1461,8 +1492,18 @@ export function openFinancialStatementsModal(snapshot, options = {}) {
   const close = () => { modal.hidden = true; };
   modal.querySelector('#btnCloseFsModal').onclick = close;
   modal.querySelector('#btnFsModalClose').onclick = close;
-  if (options.onDownload) {
-    const btnDl = modal.querySelector('#btnFsModalDl');
-    if (btnDl) btnDl.onclick = () => { close(); options.onDownload(); };
+  const btnDl = modal.querySelector('#btnFsModalDl');
+  if (btnDl) {
+    btnDl.onclick = async () => {
+      if (options.onDownload) {
+        options.onDownload();
+      } else {
+        let wb = snapshot.wb;
+        if (!wb) wb = await ensureFullWorkbook(snapshot);
+        if (!wb && window.state?.dossier?.lastWb) wb = window.state.dossier.lastWb;
+        const filename = `FINSMART_Etats_Financiers_DGID_${snapshot.metadata?.anneeN || 'N'}_${(snapshot.metadata?.denomination || 'Entreprise').replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
+        downloadOfficialLiasseXlsx(wb, filename);
+      }
+    };
   }
 }

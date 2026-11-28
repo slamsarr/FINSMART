@@ -266,7 +266,12 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
     equilibre,
     social: {
       totalSalaries: totalSalaries > 0 ? totalSalaries : null,
-    }
+    },
+    wb,
+    values,
+    infos,
+    exercise,
+    company
   };
 }
 

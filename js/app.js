@@ -411,6 +411,14 @@ async function renderDossierAnalysisStep() {
   let values = d.lastValues;
   let wb = d.lastWb;
 
+  if (!wb && d.lastBlob?.blob && window.XLSX) {
+    try {
+      const buf = await d.lastBlob.blob.arrayBuffer();
+      wb = window.XLSX.read(buf, { type: 'array' });
+      d.lastWb = wb;
+    } catch (e) { console.warn('Erreur chargement classeur liasse depuis lastBlob:', e); }
+  }
+
   if (!values && !wb && d.exercise?.id) {
     const liasse = (d.files || []).find(f => f.type === 'etats_complet_xlsx' || f.type === 'etats_gratuit_xlsx');
     if (liasse?.storage_path) {
@@ -2598,6 +2606,13 @@ function renderResult(r, fresh) {
   $('#btnPreviewEtatsDossier')?.addEventListener('click', async () => {
     let values = d.lastValues;
     let wb = d.lastWb;
+    if (!wb && d.lastBlob?.blob && window.XLSX) {
+      try {
+        const buf = await d.lastBlob.blob.arrayBuffer();
+        wb = window.XLSX.read(buf, { type: 'array' });
+        d.lastWb = wb;
+      } catch (e) { console.warn(e); }
+    }
     if (!values && !wb && d.exercise?.id) {
       const liasse = (d.files || []).find(f => f.type === 'etats_complet_xlsx' || f.type === 'etats_gratuit_xlsx');
       if (liasse?.storage_path) {
@@ -2612,7 +2627,7 @@ function renderResult(r, fresh) {
       }
     }
     const snap = extractFinancialSnapshot({ values, wb, infos: d.infos || {}, exercise: d.exercise, company: d.company });
-    openFinancialStatementsModal(snap, { onDownload: () => $('#btnDlLiasse')?.click() });
+    openFinancialStatementsModal(snap, { wb, onDownload: () => $('#btnDlLiasse')?.click() });
   });
 
   $('#btnGoAnalysisFromDossier')?.addEventListener('click', () => {

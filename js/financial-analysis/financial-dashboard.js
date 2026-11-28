@@ -1041,12 +1041,12 @@ function setupExportButtons(data) {
   });
 
   document.getElementById('btnHeaderViewEtats')?.addEventListener('click', () => {
-    openFinancialStatementsModal(data.snapshot);
+    openFinancialStatementsModal(data.snapshot, { wb: data.snapshot?.wb || data.wb });
   });
 
   const paneEtats = document.getElementById('pane-etats-officiels');
   if (paneEtats) {
-    setupFinancialStatementsTabs(paneEtats);
+    setupFinancialStatementsTabs(paneEtats, data.snapshot);
   }
 }
 

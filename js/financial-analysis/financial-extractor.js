@@ -21,7 +21,10 @@ function toNum(v) {
  * @param {object} p - { values, wb, infos, exercise, company }
  * @returns {object} snapshot structuré et horodaté
  */
-export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}, company = {} }) {
+export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}, company = {} } = {}) {
+  infos = infos || {};
+  exercise = exercise || {};
+  company = company || {};
   // Accesseur universel de cellule
   const get = (sheet, cell) => {
     if (values && values[sheet] && values[sheet][cell] !== undefined) {

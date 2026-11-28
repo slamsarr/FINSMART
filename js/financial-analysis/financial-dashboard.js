@@ -70,7 +70,7 @@ export async function renderFinancialAnalysisDashboard(container, { values, wb, 
 }
 
 function renderFullDashboardUI(container, data) {
-  const { snapshot, ecoProfile, metricsResult, controlsResult, narrativeResult, taxAuditResult, managementReportData } = data;
+  const { snapshot, ecoProfile, metricsResult, controlsResult, narrativeResult, taxAuditResult, managementReportData, exercise, company } = data;
   const score = controlsResult.healthScore;
   const { metricsMap } = metricsResult;
 

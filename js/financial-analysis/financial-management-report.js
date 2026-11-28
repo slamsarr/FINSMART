@@ -234,8 +234,8 @@ export function buildManagementReportHtml(data) {
       </div>
 
       <!-- SECTION PROJET DES RÉSOLUTIONS D'AGO -->
-      <div style="margin-top:40px; page-break-before:always; border-top:2px solid #123a32; padding-top:24px;">
-        <div style="text-align:center; margin-bottom:24px;">
+      <div style="margin-top:28px; border-top:2px solid #123a32; padding-top:20px;">
+        <div style="text-align:center; margin-bottom:20px;">
           <h2 style="font-size:18px; color:#123a32; margin:0 0 4px 0; text-transform:uppercase;">
             PROJET DES RÉSOLUTIONS SOUMISES À L'ASSEMBLÉE GÉNÉRALE ORDINAIRE
           </h2>

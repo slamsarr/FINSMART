@@ -1201,14 +1201,9 @@ function setupExportButtons(data) {
     exportExecutiveSummaryDoc(data.snapshot, data.narrativeResult, data.metricsResult, data.controlsResult);
   });
 
-  // Impression A4 de la synthèse exécutive
+  // Impression A4 officielle de la synthèse exécutive (document formel et épuré)
   document.getElementById('btnPrintExecSummary')?.addEventListener('click', () => {
-    const pane = document.getElementById('pane-vue-ensemble');
-    if (pane) {
-      printIsolatedHtml(`Synthèse Décisionnelle - ${data.snapshot.metadata.denomination}`, pane.innerHTML);
-    } else {
-      window.print();
-    }
+    printOfficialA4FinancialReport(data);
   });
 
   // Téléchargement et impression du Rapport de Gestion & AGO

@@ -37,7 +37,7 @@ export function printIsolatedHtml(title, htmlContent) {
       <style>
         @page {
           size: A4 portrait;
-          margin: 15mm 15mm 15mm 15mm;
+          margin: 12mm 15mm 15mm 15mm;
         }
         @page :left {
           @bottom-right { content: "Page " counter(page); }
@@ -47,8 +47,8 @@ export function printIsolatedHtml(title, htmlContent) {
         }
         body {
           font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-          font-size: 10pt;
-          line-height: 1.45;
+          font-size: 9.5pt;
+          line-height: 1.4;
           color: #111827;
           background: #ffffff;
           margin: 0;
@@ -56,36 +56,51 @@ export function printIsolatedHtml(title, htmlContent) {
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
-        h1, h2, h3, h4 { color: #123a32; margin-top: 14pt; margin-bottom: 6pt; page-break-after: avoid; }
-        p { margin: 0 0 8pt 0; text-align: justify; line-height: 1.45; }
+        h1, h2, h3, h4 { color: #123a32; margin-top: 12pt; margin-bottom: 5pt; page-break-after: avoid; break-after: avoid; }
+        p { margin: 0 0 6pt 0; text-align: justify; line-height: 1.4; }
+        .doc-section {
+          page-break-inside: avoid;
+          break-inside: avoid;
+          margin-bottom: 12pt;
+        }
         table {
           border-collapse: collapse;
           width: 100%;
-          margin: 10pt 0;
-          font-size: 9.5pt;
+          margin: 8pt 0 10pt 0;
+          font-size: 8.8pt;
+          page-break-inside: auto;
+        }
+        thead {
+          display: table-header-group;
+        }
+        tr {
           page-break-inside: avoid;
+          break-inside: avoid;
         }
         th {
           background-color: #123a32 !important;
           color: #ffffff !important;
           font-weight: 700;
           text-align: left;
-          padding: 6pt 8pt;
+          padding: 5pt 7pt;
           border: 1pt solid #123a32;
         }
         td {
-          padding: 5pt 8pt;
+          padding: 4.5pt 7pt;
           border: 1pt solid #d1d5db;
         }
         tr.zebra { background-color: #f9fafb !important; }
         .num { text-align: right; font-variant-numeric: tabular-nums; }
-        .page-break { page-break-before: always; }
-        .no-print { display: none !important; }
+        .page-break { page-break-before: always; break-before: page; }
+        .no-print, button, .btn, input, select, .fs-sheet-nav, .fs-search-box, .fs-toolbar, .analysis-tab-btn, .dashboard-actions {
+          display: none !important;
+        }
         .signature-block {
-          margin-top: 30pt;
+          margin-top: 24pt;
           display: flex;
           justify-content: space-between;
           page-break-inside: avoid;
+          break-inside: avoid;
         }
       </style>
     </head>
@@ -151,26 +166,32 @@ function downloadWordDocument(filename, title, bodyHtml) {
           color: #1f2937;
           background: #ffffff;
         }
-        h1 { font-size: 17pt; color: #123a32; margin-top: 16pt; margin-bottom: 6pt; font-weight: bold; }
-        h2 { font-size: 13.5pt; color: #123a32; margin-top: 14pt; margin-bottom: 5pt; font-weight: bold; border-bottom: 1.5pt solid #0f766e; padding-bottom: 3pt; }
-        h3 { font-size: 12pt; color: #0f766e; margin-top: 10pt; margin-bottom: 4pt; font-weight: bold; }
-        p { margin: 0 0 6pt 0; text-align: justify; line-height: 1.4; }
+        h1 { font-size: 16pt; color: #123a32; margin-top: 14pt; margin-bottom: 6pt; font-weight: bold; page-break-after: avoid; }
+        h2 { font-size: 13pt; color: #123a32; margin-top: 12pt; margin-bottom: 5pt; font-weight: bold; border-bottom: 1.5pt solid #0f766e; padding-bottom: 3pt; page-break-after: avoid; }
+        h3 { font-size: 11.5pt; color: #0f766e; margin-top: 10pt; margin-bottom: 4pt; font-weight: bold; page-break-after: avoid; }
+        p { margin: 0 0 6pt 0; text-align: justify; line-height: 1.35; }
+        .doc-section {
+          page-break-inside: avoid;
+          margin-bottom: 12pt;
+        }
         table {
           border-collapse: collapse;
           width: 100%;
-          margin: 10pt 0;
-          font-size: 10pt;
+          margin: 8pt 0 10pt 0;
+          font-size: 9.5pt;
         }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
         th {
           background-color: #123a32;
           color: #ffffff;
           font-weight: bold;
           text-align: left;
-          padding: 6pt 8pt;
+          padding: 5.5pt 7.5pt;
           border: 1pt solid #123a32;
         }
         td {
-          padding: 5pt 8pt;
+          padding: 4.5pt 7.5pt;
           border: 1pt solid #cbd5e1;
         }
         tr.zebra { background-color: #f8fafc; }
@@ -367,15 +388,14 @@ export function exportManagementReportDoc(data) {
       Nous vous confirmons qu'aucune convention nouvelle réglementée au sens de l'article 438 de l'Acte Uniforme OHADA n'a été conclue au cours de l'exercice écoulé.
     </p>
 
-    <!-- SAUT DE PAGE POUR LE PROJET DE RÉSOLUTIONS -->
-    <div class="page-break"></div>
-
-    <div style="text-align:center; margin:14pt 0; background-color:#f8fafc; border:1pt solid #cbd5e1; padding:10pt;">
-      <h1 style="margin:0; font-size:15pt; color:#123a32;">
-        PROJET DES RÉSOLUTIONS SOUMISES À L'ASSEMBLÉE GÉNÉRALE ORDINAIRE
-      </h1>
-      <div style="font-size:10pt; color:#6b7280; margin-top:3pt;">Statuant sur les comptes clos au 31 décembre ${esc(metadata.anneeN)}</div>
-    </div>
+    <!-- SECTION PROJET DES RÉSOLUTIONS D'AGO -->
+    <div style="margin-top:24pt; border-top:2.5pt solid #123a32; padding-top:14pt; page-break-inside:avoid;">
+      <div style="text-align:center; margin-bottom:12pt; background-color:#f8fafc; border:1pt solid #cbd5e1; padding:10pt;">
+        <h1 style="margin:0; font-size:15pt; color:#123a32;">
+          PROJET DES RÉSOLUTIONS SOUMISES À L'ASSEMBLÉE GÉNÉRALE ORDINAIRE
+        </h1>
+        <div style="font-size:10pt; color:#6b7280; margin-top:3pt;">Statuant sur les comptes clos au 31 décembre ${esc(metadata.anneeN)}</div>
+      </div>
 
     <div class="box-resolution">
       <strong>PREMIÈRE RÉSOLUTION — Approbation des comptes annuels de synthèse</strong>
@@ -418,8 +438,9 @@ export function exportManagementReportDoc(data) {
         L'Assemblée Générale donne tous pouvoirs au porteur d'une copie ou d'un extrait du procès-verbal pour effectuer tous dépôts, publications et formalités prévues par la réglementation en vigueur.
       </p>
     </div>
+  </div>
 
-    <!-- BLOC DE SIGNATURE -->
+  <!-- BLOC DE SIGNATURE -->
     <table class="signature-table">
       <tr>
         <td style="width:50%;">
@@ -782,6 +803,9 @@ export function export100MetricsToExcel(data) {
   const wb = window.XLSX.utils.book_new();
 
   // FEUILLE 1 : FICHE SYNTHÈSE EXÉCUTIVE
+  const numOrZero = v => (typeof v === 'number' && !isNaN(v)) ? v : (Number(v) || 0);
+  const numOrDash = v => (typeof v === 'number' && !isNaN(v)) ? v : (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) ? Number(v) : '—';
+
   const summaryRows = [
     ['FINSMART ANALYSE FINANCIÈRE PREMIUM V1.0'],
     ['RÉFÉRENTIEL : SYSCOHADA RÉVISÉ (AUDCIF) · DIRECTION GÉNÉRALE DES IMPÔTS ET DES DOMAINES'],
@@ -800,21 +824,21 @@ export function export100MetricsToExcel(data) {
     ['Contrôles de Cohérence SYSCOHADA', `${controlsResult?.summary?.valides || 20} conformes sur 20 contrôles`],
     [''],
     ['AGRÉGATS FONDAMENTAUX', 'EXERCICE N (FCFA)', 'EXERCICE N-1 (FCFA)', 'VARIATION %'],
-    ['Chiffre d\'Affaires Hors Taxes', snapshot.cr?.chiffreAffaires?.n || 0, snapshot.cr?.chiffreAffaires?.n1 || 0, metricsResult.metricsMap.get('IND_02')?.valN ?? '—'],
-    ['Marge Commerciale', snapshot.cr?.margeCommerciale?.n || 0, snapshot.cr?.margeCommerciale?.n1 || 0, '—'],
-    ['Valeur Ajoutée (VA)', snapshot.cr?.valeurAjoutee?.n || 0, snapshot.cr?.valeurAjoutee?.n1 || 0, '—'],
-    ['Excédent Brut d\'Exploitation (EBE)', snapshot.cr?.excedentBrutExploitation?.n || 0, snapshot.cr?.excedentBrutExploitation?.n1 || 0, metricsResult.metricsMap.get('IND_16')?.valN ?? '—'],
-    ['Résultat d\'Exploitation', snapshot.cr?.resultatExploitation?.n || 0, snapshot.cr?.resultatExploitation?.n1 || 0, '—'],
-    ['Résultat Net de l\'Exercice', snapshot.cr?.resultatNet?.n || 0, snapshot.cr?.resultatNet?.n1 || 0, metricsResult.metricsMap.get('IND_21')?.varPct ?? '—'],
-    ['Fonds de Roulement Net Global (FRNG)', snapshot.equilibre?.frng?.n || 0, snapshot.equilibre?.frng?.n1 || 0, '—'],
-    ['Besoin en Fonds de Roulement (BFR)', snapshot.equilibre?.bfrGlobal?.n || 0, snapshot.equilibre?.bfrGlobal?.n1 || 0, '—'],
-    ['Trésorerie Nette à la Clôture', snapshot.equilibre?.tresorerieNette?.n || 0, snapshot.equilibre?.tresorerieNette?.n1 || 0, '—'],
-    ['Capacité d\'Autofinancement (CAF)', metricsResult.metricsMap.get('IND_61')?.valN || 0, '—', '—'],
-    ['Free Cash Flow', metricsResult.metricsMap.get('IND_68')?.valN || 0, '—', '—']
+    ['Chiffre d\'Affaires Hors Taxes', numOrZero(snapshot.cr?.chiffreAffaires?.n), numOrZero(snapshot.cr?.chiffreAffaires?.n1), numOrDash(metricsResult.metricsMap.get('IND_02')?.valN)],
+    ['Marge Commerciale', numOrZero(snapshot.cr?.margeCommerciale?.n), numOrZero(snapshot.cr?.margeCommerciale?.n1), '—'],
+    ['Valeur Ajoutée (VA)', numOrZero(snapshot.cr?.valeurAjoutee?.n), numOrZero(snapshot.cr?.valeurAjoutee?.n1), '—'],
+    ['Excédent Brut d\'Exploitation (EBE)', numOrZero(snapshot.cr?.excedentBrutExploitation?.n), numOrZero(snapshot.cr?.excedentBrutExploitation?.n1), numOrDash(metricsResult.metricsMap.get('IND_16')?.valN)],
+    ['Résultat d\'Exploitation', numOrZero(snapshot.cr?.resultatExploitation?.n), numOrZero(snapshot.cr?.resultatExploitation?.n1), '—'],
+    ['Résultat Net de l\'Exercice', numOrZero(snapshot.cr?.resultatNet?.n), numOrZero(snapshot.cr?.resultatNet?.n1), numOrDash(metricsResult.metricsMap.get('IND_21')?.varPct)],
+    ['Fonds de Roulement Net Global (FRNG)', numOrZero(snapshot.equilibre?.frng?.n), numOrZero(snapshot.equilibre?.frng?.n1), '—'],
+    ['Besoin en Fonds de Roulement (BFR)', numOrZero(snapshot.equilibre?.bfrGlobal?.n), numOrZero(snapshot.equilibre?.bfrGlobal?.n1), '—'],
+    ['Trésorerie Nette à la Clôture', numOrZero(snapshot.equilibre?.tresorerieNette?.n), numOrZero(snapshot.equilibre?.tresorerieNette?.n1), '—'],
+    ['Capacité d\'Autofinancement (CAF)', numOrZero(metricsResult.metricsMap.get('IND_61')?.valN), '—', '—'],
+    ['Free Cash Flow', numOrZero(metricsResult.metricsMap.get('IND_68')?.valN), '—', '—']
   ];
 
   const wsSummary = window.XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!cols'] = [{ wch: 38 }, { wch: 28 }, { wch: 22 }, { wch: 16 }];
+  wsSummary['!cols'] = [{ wch: 40 }, { wch: 25 }, { wch: 25 }, { wch: 18 }];
   window.XLSX.utils.book_append_sheet(wb, wsSummary, 'Fiche Synthèse');
 
   // FEUILLE 2 : CATALOGUE COMPLET DES 100 INDICATEURS
@@ -832,6 +856,12 @@ export function export100MetricsToExcel(data) {
     'Formule SYSCOHADA'
   ];
 
+  const parseNumOrStr = v => {
+    if (typeof v === 'number' && !isNaN(v)) return v;
+    if (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) return Number(v);
+    return v ?? '';
+  };
+
   const metricsData = [
     metricsHeader,
     ...metricsResult.metrics.map(m => [
@@ -839,10 +869,10 @@ export function export100MetricsToExcel(data) {
       m.num,
       m.code,
       m.label,
-      m.valN ?? '',
-      m.valN1 ?? '',
-      m.varAbs ?? '',
-      m.varPct ?? '',
+      parseNumOrStr(m.valN),
+      parseNumOrStr(m.valN1),
+      parseNumOrStr(m.varAbs),
+      parseNumOrStr(m.varPct),
       m.unit,
       m.status,
       m.formula
@@ -850,6 +880,7 @@ export function export100MetricsToExcel(data) {
   ];
 
   const wsMetrics = window.XLSX.utils.aoa_to_sheet(metricsData);
+  wsMetrics['!autofilter'] = { ref: `A1:K${metricsResult.metrics.length + 1}` };
   wsMetrics['!cols'] = [
     { wch: 28 }, // Famille
     { wch: 6 },  // N°
@@ -955,35 +986,37 @@ export function printOfficialA4FinancialReport(data) {
     </div>
 
     <!-- ENCART SCORE DE SANTÉ FINANCIÈRE GLOBALE -->
-    <table style="width:100%; border:1pt solid #cbd5e1; margin-bottom:14pt; background-color:#ffffff; page-break-inside:avoid;">
-      <tr>
-        <td style="width:28%; background-color:#f0fdf4; border:none; text-align:center; padding:10pt 8pt; vertical-align:middle; border-right:1pt solid #cbd5e1;">
-          <div style="font-size:9pt; font-weight:bold; color:#166534; text-transform:uppercase;">Score de Santé Globale</div>
-          <div style="font-size:26pt; font-weight:900; color:#123a32; margin:2pt 0; line-height:1;">
-            ${score.total}<span style="font-size:12pt; font-weight:600; color:#6b7280;">/100</span>
-          </div>
-          <div style="font-size:9pt; font-weight:700; color:#15803d;">${esc(score.mention)}</div>
-        </td>
-        <td style="width:72%; border:none; padding:8pt 12pt; vertical-align:middle;">
-          <div style="font-size:8.5pt; font-weight:bold; color:#123a32; margin-bottom:4pt; text-transform:uppercase;">
-            Évaluation par les 5 Piliers Stratégiques :
-          </div>
-          <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
-            ${Object.entries(score.piliers || {}).map(([k, p]) => `
-              <tr>
-                <td style="border:none; padding:2pt 4pt; color:#374151;">${esc(p.label)}</td>
-                <td style="border:none; padding:2pt 4pt; text-align:right; font-weight:bold; color:#123a32;">
-                  ${p.score} <span style="font-size:7.5pt; color:#6b7280;">/ ${p.max} pts</span>
-                </td>
-              </tr>
-            `).join('')}
-          </table>
-        </td>
-      </tr>
-    </table>
+    <div class="doc-section">
+      <table style="width:100%; border:1pt solid #cbd5e1; margin-bottom:12pt; background-color:#ffffff;">
+        <tr>
+          <td style="width:28%; background-color:#f0fdf4; border:none; text-align:center; padding:10pt 8pt; vertical-align:middle; border-right:1pt solid #cbd5e1;">
+            <div style="font-size:9pt; font-weight:bold; color:#166534; text-transform:uppercase;">Score de Santé Globale</div>
+            <div style="font-size:26pt; font-weight:900; color:#123a32; margin:2pt 0; line-height:1;">
+              ${score.total}<span style="font-size:12pt; font-weight:600; color:#6b7280;">/100</span>
+            </div>
+            <div style="font-size:9pt; font-weight:700; color:#15803d;">${esc(score.mention)}</div>
+          </td>
+          <td style="width:72%; border:none; padding:8pt 12pt; vertical-align:middle;">
+            <div style="font-size:8.5pt; font-weight:bold; color:#123a32; margin-bottom:4pt; text-transform:uppercase;">
+              Évaluation par les 5 Piliers Stratégiques :
+            </div>
+            <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
+              ${Object.entries(score.piliers || {}).map(([k, p]) => `
+                <tr>
+                  <td style="border:none; padding:2pt 4pt; color:#374151;">${esc(p.label)}</td>
+                  <td style="border:none; padding:2pt 4pt; text-align:right; font-weight:bold; color:#123a32;">
+                    ${p.score} <span style="font-size:7.5pt; color:#6b7280;">/ ${p.max} pts</span>
+                  </td>
+                </tr>
+              `).join('')}
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
 
-    <!-- SYNTHÈSE EXÉCUTIVE -->
-    <div style="margin-bottom:12pt;">
+    <!-- 1. SYNTHÈSE EXÉCUTIVE -->
+    <div class="doc-section">
       <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
         1. Synthèse Exécutive de Direction
       </h2>
@@ -1014,21 +1047,13 @@ export function printOfficialA4FinancialReport(data) {
       </table>
     </div>
 
-    <!-- SAUT DE PAGE NORMÉ -->
-    <div class="page-break"></div>
-
-    <!-- ================= PAGE 2 : SOLDES INTERMÉDIAIRES & ÉQUILIBRE FINANCIER ================= -->
-    <div style="margin-bottom:14pt;">
-      <div style="display:flex; justify-content:space-between; border-bottom:1pt solid #123a32; padding-bottom:3pt; margin-bottom:8pt;">
-        <span style="font-size:8.5pt; font-weight:bold; color:#6b7280; text-transform:uppercase;">${esc(metadata.denomination)} · Exercice ${esc(metadata.anneeN)}</span>
-        <span style="font-size:8.5pt; color:#6b7280;">Page 2 / 3</span>
-      </div>
-
-      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
+    <!-- 2. SOLDES INTERMÉDIAIRES DE GESTION -->
+    <div class="doc-section">
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
         2. Formation du Résultat & Soldes Intermédiaires de Gestion (SYSCOHADA)
       </h2>
 
-      <table style="width:100%; border-collapse:collapse; margin-bottom:14pt; font-size:8.5pt;">
+      <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
             <th style="padding:5pt 8pt; text-align:left;">Poste SIG SYSCOHADA</th>
@@ -1104,7 +1129,10 @@ export function printOfficialA4FinancialReport(data) {
           </tr>
         </tbody>
       </table>
+    </div>
 
+    <!-- 3. STRUCTURE DE BILAN & ÉQUILIBRE FINANCIER -->
+    <div class="doc-section">
       <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
         3. Structure de Bilan & Équilibre Financier Fonctionnel
       </h2>
@@ -1153,21 +1181,13 @@ export function printOfficialA4FinancialReport(data) {
       </table>
     </div>
 
-    <!-- SAUT DE PAGE NORMÉ -->
-    <div class="page-break"></div>
-
-    <!-- ================= PAGE 3 : RATIOS DÉCISIONNELS & PLAN D'ACTION ================= -->
-    <div style="margin-bottom:12pt;">
-      <div style="display:flex; justify-content:space-between; border-bottom:1pt solid #123a32; padding-bottom:3pt; margin-bottom:8pt;">
-        <span style="font-size:8.5pt; font-weight:bold; color:#6b7280; text-transform:uppercase;">${esc(metadata.denomination)} · Exercice ${esc(metadata.anneeN)}</span>
-        <span style="font-size:8.5pt; color:#6b7280;">Page 3 / 3</span>
-      </div>
-
-      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
+    <!-- 4. RATIOS DÉCISIONNELS -->
+    <div class="doc-section">
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
         4. Ratios Stratégiques Décisionnels (10 Familles Clés SYSCOHADA)
       </h2>
 
-      <table style="width:100%; border-collapse:collapse; margin-bottom:12pt; font-size:8.5pt;">
+      <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
             <th style="padding:5pt 8pt; text-align:left;">Famille / Indicateur</th>
@@ -1229,13 +1249,15 @@ export function printOfficialA4FinancialReport(data) {
           </tr>
         </tbody>
       </table>
+    </div>
 
-      <!-- PLAN D'ACTION ET RECOMMANDATIONS -->
+    <!-- 5. PLAN D'ACTION ET RECOMMANDATIONS -->
+    <div class="doc-section">
       <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
         5. Plan d'Action & Recommandations Stratégiques Prioritaires
       </h2>
 
-      <table style="width:100%; border-collapse:collapse; margin-bottom:14pt; font-size:8.5pt;">
+      <table style="width:100%; border-collapse:collapse; margin-bottom:12pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
             <th style="padding:4pt 6pt; width:12%;">Priorité</th>
@@ -1255,33 +1277,33 @@ export function printOfficialA4FinancialReport(data) {
           `).join('')}
         </tbody>
       </table>
+    </div>
 
-      <!-- ATTESTATION ET BLOC DE SIGNATURE -->
-      <div style="border-top:1.5pt solid #cbd5e1; padding-top:8pt; margin-top:12pt; page-break-inside:avoid;">
-        <div style="font-size:7.5pt; color:#6b7280; text-align:justify; line-height:1.35; margin-bottom:10pt;">
-          <strong>Attestation de conformité méthodologique :</strong> Le présent rapport d'analyse financière est établi conformément aux prescriptions de l'Acte Uniforme de l'OHADA relatif au droit comptable et à l'information financière (AUDCIF - SYSCOHADA Révisé) et du modèle déclaratif officiel de la DGID du Sénégal (SEN-ETAFI). Les indicateurs et ratios sont rigoureusement calculés à partir des comptes réels de l'entreprise sans extrapolation.
-        </div>
-
-        <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
-          <tr>
-            <td style="width:50%; border:none; vertical-align:top; padding:0;">
-              <p style="margin:0 0 3pt 0;">Fait à Dakar, le ${new Date().toLocaleDateString('fr-FR')}</p>
-              <div style="font-weight:bold; color:#123a32; margin-top:8pt;">Pour la Direction Financière / L'Analyste</div>
-              <div style="height:35pt;"></div>
-              <div style="border-top:1pt dashed #9ca3af; width:80%; font-size:7.5pt; color:#6b7280; padding-top:2pt;">
-                Visa & Cachet
-              </div>
-            </td>
-            <td style="width:50%; border:none; vertical-align:top; text-align:right; padding:0;">
-              <div style="font-weight:bold; color:#123a32; margin-top:11pt;">Pour la Direction Générale</div>
-              <div style="height:35pt;"></div>
-              <div style="border-top:1pt dashed #9ca3af; width:80%; margin-left:auto; font-size:7.5pt; color:#6b7280; padding-top:2pt; text-align:center;">
-                Signature & Approbation
-              </div>
-            </td>
-          </tr>
-        </table>
+    <!-- ATTESTATION ET BLOC DE SIGNATURE -->
+    <div class="doc-section" style="border-top:1.5pt solid #cbd5e1; padding-top:8pt; margin-top:10pt;">
+      <div style="font-size:7.5pt; color:#6b7280; text-align:justify; line-height:1.35; margin-bottom:8pt;">
+        <strong>Attestation de conformité méthodologique :</strong> Le présent rapport d'analyse financière est établi conformément aux prescriptions de l'Acte Uniforme de l'OHADA relatif au droit comptable et à l'information financière (AUDCIF - SYSCOHADA Révisé) et du modèle déclaratif officiel de la DGID du Sénégal (SEN-ETAFI). Les indicateurs et ratios sont rigoureusement calculés à partir des comptes réels de l'entreprise sans extrapolation.
       </div>
+
+      <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
+        <tr>
+          <td style="width:50%; border:none; vertical-align:top; padding:0;">
+            <p style="margin:0 0 3pt 0;">Fait à Dakar, le ${new Date().toLocaleDateString('fr-FR')}</p>
+            <div style="font-weight:bold; color:#123a32; margin-top:8pt;">Pour la Direction Financière / L'Analyste</div>
+            <div style="height:35pt;"></div>
+            <div style="border-top:1pt dashed #9ca3af; width:80%; font-size:7.5pt; color:#6b7280; padding-top:2pt;">
+              Visa & Cachet
+            </div>
+          </td>
+          <td style="width:50%; border:none; vertical-align:top; text-align:right; padding:0;">
+            <div style="font-weight:bold; color:#123a32; margin-top:11pt;">Pour la Direction Générale</div>
+            <div style="height:35pt;"></div>
+            <div style="border-top:1pt dashed #9ca3af; width:80%; margin-left:auto; font-size:7.5pt; color:#6b7280; padding-top:2pt; text-align:center;">
+              Signature & Approbation
+            </div>
+          </td>
+        </tr>
+      </table>
     </div>
   `;
 

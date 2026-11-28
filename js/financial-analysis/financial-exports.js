@@ -104,7 +104,10 @@ export function printIsolatedHtml(title, htmlContent) {
       console.warn('Erreur impression iframe, repli:', e);
       window.print();
     } finally {
-      setTimeout(() => { iframe.remove(); }, 1500);
+      setTimeout(() => {
+        if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        else iframe?.remove?.();
+      }, 1500);
     }
   }, 400);
 }
@@ -736,3 +739,412 @@ export function downloadOfficialLiasseXlsx(wb, filename = 'FINSMART_Etats_Financ
     alert('Erreur lors de la génération du fichier Excel : ' + err.message);
   }
 }
+
+/**
+ * 5. Moteur d'impression institutionnelle du Rapport d'Analyse Financière A4.
+ * Produit un document exécutif épuré de tout élément superflu (aucun bouton,
+ * aucun curseur, aucune zone d'upload, aucun chat), prêt pour le Conseil d'Administration,
+ * la Banque ou l'Administration fiscale.
+ * @param {object} data - Données consolidées de l'analyse
+ */
+export function printOfficialA4FinancialReport(data) {
+  const { snapshot, metricsResult, controlsResult, narrativeResult } = data;
+  const { metadata, cr, bilan, equilibre } = snapshot;
+  const { metricsMap } = metricsResult;
+  const score = controlsResult.healthScore || { total: 0, mention: 'Non calculé', piliers: {} };
+  const { syntheseExecutive, recommandations } = narrativeResult;
+
+  // Calculs & Métriques Clés
+  const ca = metricsMap.get('IND_01');
+  const croissCa = metricsMap.get('IND_02');
+  const va = metricsMap.get('IND_13');
+  const ebe = metricsMap.get('IND_15');
+  const re = metricsMap.get('IND_17');
+  const rn = metricsMap.get('IND_21');
+  const margeNette = metricsMap.get('IND_22');
+  const roe = metricsMap.get('IND_24');
+  const roa = metricsMap.get('IND_25');
+  const frng = metricsMap.get('IND_41');
+  const bfr = metricsMap.get('IND_42');
+  const tn = metricsMap.get('IND_45');
+  const caf = metricsMap.get('IND_61');
+  const fcf = metricsMap.get('IND_68');
+  const autFin = metricsMap.get('IND_52');
+  const liqGen = metricsMap.get('IND_51');
+  const dso = metricsMap.get('IND_72');
+  const dpo = metricsMap.get('IND_73');
+  const stocksRot = metricsMap.get('IND_71');
+  const ccc = metricsMap.get('IND_74');
+
+  const reportHtml = `
+    <!-- ================= PAGE 1 : IDENTITÉ, SCORE & SYNTHÈSE EXÉCUTIVE ================= -->
+    <div style="border-bottom:2.5pt solid #123a32; padding-bottom:10pt; margin-bottom:14pt;">
+      <table style="width:100%; border:none; margin:0;">
+        <tr>
+          <td style="border:none; width:70%; vertical-align:top; padding:0;">
+            <div style="font-size:8pt; font-weight:800; color:#0f766e; text-transform:uppercase; letter-spacing:0.5pt;">
+              RÉPUBLIQUE DU SÉNÉGAL · DIRECTION GÉNÉRALE DES IMPÔTS ET DES DOMAINES
+            </div>
+            <div style="font-size:16pt; font-weight:bold; color:#123a32; margin-top:2pt;">${esc(metadata.denomination)}</div>
+            <div style="font-size:9pt; color:#4b5563; margin-top:2pt;">
+              ${esc(metadata.formeJuridique || 'Société Commerciale')} ${metadata.capitalSocial ? `· Capital : ${fmt(metadata.capitalSocial)} FCFA` : ''} · NINEA : ${esc(metadata.ninea || 'Non renseigné')} · RCCM : ${esc(metadata.rccm || 'Non renseigné')}
+            </div>
+            <div style="font-size:8.5pt; color:#6b7280; margin-top:1pt;">
+              Activité déclarée : ${esc(metadata.activitePrincipale || 'Non spécifiée')}
+            </div>
+          </td>
+          <td style="border:none; width:30%; text-align:right; vertical-align:top; padding:0;">
+            <div style="display:inline-block; background-color:#123a32; color:#fff; font-size:8pt; font-weight:bold; padding:2pt 6pt; border-radius:3pt; text-transform:uppercase;">
+              LIVRABLE DÉCISIONNEL
+            </div>
+            <div style="font-size:8.5pt; color:#123a32; font-weight:bold; margin-top:3pt;">Exercice clos le 31/12/${esc(metadata.anneeN)}</div>
+            <div style="font-size:8pt; color:#6b7280;">Émis le ${new Date().toLocaleDateString('fr-FR')}</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- TITRE OFFICIEL DU RAPPORT -->
+    <div style="text-align:center; background-color:#f8fafc; border:1pt solid #cbd5e1; padding:8pt 12pt; margin-bottom:14pt; border-radius:4pt;">
+      <h1 style="margin:0; font-size:14pt; color:#123a32; letter-spacing:0.3pt; text-transform:uppercase;">
+        Rapport d'Analyse Financière & Diagnostic Stratégique
+      </h1>
+      <div style="font-size:9pt; color:#0f766e; font-weight:600; margin-top:2pt;">
+        Système Comptable SYSCOHADA Révisé (AUDCIF) · Modèle officiel DGID SEN-ETAFI
+      </div>
+    </div>
+
+    <!-- ENCART SCORE DE SANTÉ FINANCIÈRE GLOBALE -->
+    <table style="width:100%; border:1pt solid #cbd5e1; margin-bottom:14pt; background-color:#ffffff; page-break-inside:avoid;">
+      <tr>
+        <td style="width:28%; background-color:#f0fdf4; border:none; text-align:center; padding:10pt 8pt; vertical-align:middle; border-right:1pt solid #cbd5e1;">
+          <div style="font-size:9pt; font-weight:bold; color:#166534; text-transform:uppercase;">Score de Santé Globale</div>
+          <div style="font-size:26pt; font-weight:900; color:#123a32; margin:2pt 0; line-height:1;">
+            ${score.total}<span style="font-size:12pt; font-weight:600; color:#6b7280;">/100</span>
+          </div>
+          <div style="font-size:9pt; font-weight:700; color:#15803d;">${esc(score.mention)}</div>
+        </td>
+        <td style="width:72%; border:none; padding:8pt 12pt; vertical-align:middle;">
+          <div style="font-size:8.5pt; font-weight:bold; color:#123a32; margin-bottom:4pt; text-transform:uppercase;">
+            Évaluation par les 5 Piliers Stratégiques :
+          </div>
+          <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
+            ${Object.entries(score.piliers || {}).map(([k, p]) => `
+              <tr>
+                <td style="border:none; padding:2pt 4pt; color:#374151;">${esc(p.label)}</td>
+                <td style="border:none; padding:2pt 4pt; text-align:right; font-weight:bold; color:#123a32;">
+                  ${p.score} <span style="font-size:7.5pt; color:#6b7280;">/ ${p.max} pts</span>
+                </td>
+              </tr>
+            `).join('')}
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <!-- SYNTHÈSE EXÉCUTIVE -->
+    <div style="margin-bottom:12pt;">
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
+        1. Synthèse Exécutive de Direction
+      </h2>
+      <p style="font-size:9.5pt; line-height:1.45; text-align:justify; margin:0 0 8pt 0;">
+        ${esc(syntheseExecutive.constatGlobal)}
+      </p>
+
+      <table style="width:100%; border:none; margin:0;">
+        <tr>
+          <td style="width:50%; vertical-align:top; border:1pt solid #bbf7d0; background-color:#f0fdf4; padding:8pt 10pt; border-radius:4pt;">
+            <div style="font-size:9pt; font-weight:bold; color:#166534; margin-bottom:4pt;">
+              ✓ Principaux Points Forts
+            </div>
+            <ul style="margin:0; padding-left:14pt; font-size:8.5pt; color:#1f2937; line-height:1.4;">
+              ${syntheseExecutive.pointsForts.map(p => `<li>${esc(p)}</li>`).join('')}
+            </ul>
+          </td>
+          <td style="width:4%; border:none;"></td>
+          <td style="width:46%; vertical-align:top; border:1pt solid #fecaca; background-color:#fef2f2; padding:8pt 10pt; border-radius:4pt;">
+            <div style="font-size:9pt; font-weight:bold; color:#991b1b; margin-bottom:4pt;">
+              ⚠ Points de Vigilance Majeurs
+            </div>
+            <ul style="margin:0; padding-left:14pt; font-size:8.5pt; color:#1f2937; line-height:1.4;">
+              ${syntheseExecutive.pointsVigilance.map(p => `<li>${esc(p)}</li>`).join('')}
+            </ul>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- SAUT DE PAGE NORMÉ -->
+    <div class="page-break"></div>
+
+    <!-- ================= PAGE 2 : SOLDES INTERMÉDIAIRES & ÉQUILIBRE FINANCIER ================= -->
+    <div style="margin-bottom:14pt;">
+      <div style="display:flex; justify-content:space-between; border-bottom:1pt solid #123a32; padding-bottom:3pt; margin-bottom:8pt;">
+        <span style="font-size:8.5pt; font-weight:bold; color:#6b7280; text-transform:uppercase;">${esc(metadata.denomination)} · Exercice ${esc(metadata.anneeN)}</span>
+        <span style="font-size:8.5pt; color:#6b7280;">Page 2 / 3</span>
+      </div>
+
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
+        2. Formation du Résultat & Soldes Intermédiaires de Gestion (SYSCOHADA)
+      </h2>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:14pt; font-size:8.5pt;">
+        <thead>
+          <tr style="background-color:#123a32; color:#ffffff;">
+            <th style="padding:5pt 8pt; text-align:left;">Poste SIG SYSCOHADA</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Variation %</th>
+            <th style="padding:5pt 8pt; text-align:right;">% sur CA N</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Chiffre d'affaires hors taxes</strong></td>
+            <td class="num" style="font-weight:bold;">${fmt(ca.valN)}</td>
+            <td class="num">${fmt(ca.valN1)}</td>
+            <td class="num">${croissCa.valN !== null ? `${croissCa.valN > 0 ? '+' : ''}${croissCa.valN}%` : '—'}</td>
+            <td class="num">100.0%</td>
+          </tr>
+          <tr class="zebra">
+            <td>Marge Commerciale</td>
+            <td class="num">${fmt(cr?.margeCommerciale?.n)}</td>
+            <td class="num">${fmt(cr?.margeCommerciale?.n1)}</td>
+            <td class="num">—</td>
+            <td class="num">${ca.valN ? Math.round(((cr?.margeCommerciale?.n || 0) / ca.valN) * 1000) / 10 : 0}%</td>
+          </tr>
+          <tr>
+            <td>Valeur Ajoutée (VA)</td>
+            <td class="num" style="font-weight:bold;">${fmt(va?.valN)}</td>
+            <td class="num">${fmt(va?.valN1)}</td>
+            <td class="num">—</td>
+            <td class="num">${ca.valN ? Math.round(((va?.valN || 0) / ca.valN) * 1000) / 10 : 0}%</td>
+          </tr>
+          <tr class="zebra">
+            <td><strong>Excédent Brut d'Exploitation (EBE)</strong></td>
+            <td class="num" style="font-weight:bold; color:#166534;">${fmt(ebe?.valN)}</td>
+            <td class="num">${fmt(ebe?.valN1)}</td>
+            <td class="num">${ebe?.varPct !== null ? `${ebe.varPct > 0 ? '+' : ''}${ebe.varPct}%` : '—'}</td>
+            <td class="num">${ca.valN ? Math.round(((ebe?.valN || 0) / ca.valN) * 1000) / 10 : 0}%</td>
+          </tr>
+          <tr>
+            <td>Résultat d'Exploitation</td>
+            <td class="num">${fmt(re?.valN)}</td>
+            <td class="num">${fmt(re?.valN1)}</td>
+            <td class="num">—</td>
+            <td class="num">${ca.valN ? Math.round(((re?.valN || 0) / ca.valN) * 1000) / 10 : 0}%</td>
+          </tr>
+          <tr class="zebra">
+            <td>Résultat Financier</td>
+            <td class="num">${fmt(cr?.resultatFinancier?.n)}</td>
+            <td class="num">${fmt(cr?.resultatFinancier?.n1)}</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>Résultat des Activités Ordinaires (RAO)</td>
+            <td class="num">${fmt(cr?.resultatActivitesOrdinaires?.n)}</td>
+            <td class="num">${fmt(cr?.resultatActivitesOrdinaires?.n1)}</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+          <tr class="zebra">
+            <td>Impôt sur le résultat</td>
+            <td class="num">${fmt(cr?.impotsSurResultat?.n)}</td>
+            <td class="num">${fmt(cr?.impotsSurResultat?.n1)}</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+          <tr style="background-color:#eef2f6; font-weight:bold; border-top:1.5pt solid #123a32;">
+            <td style="color:#123a32; font-size:9pt;">RÉSULTAT NET DE L'EXERCICE</td>
+            <td class="num" style="color:#123a32; font-size:9pt;">${fmt(rn?.valN)}</td>
+            <td class="num" style="color:#123a32; font-size:9pt;">${fmt(rn?.valN1)}</td>
+            <td class="num" style="color:#123a32; font-size:9pt;">${rn?.varPct !== null ? `${rn.varPct > 0 ? '+' : ''}${rn.varPct}%` : '—'}</td>
+            <td class="num" style="color:#123a32; font-size:9pt;">${margeNette?.valN ?? 0}%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
+        3. Structure de Bilan & Équilibre Financier Fonctionnel
+      </h2>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
+        <thead>
+          <tr style="background-color:#123a32; color:#ffffff;">
+            <th style="padding:5pt 8pt; text-align:left;">Grand Masse Fonctionnelle</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:left;">Appréciation & Couverture</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Fonds de Roulement Net Global (FRNG)</strong></td>
+            <td class="num" style="font-weight:bold; color:${(frng?.valN || 0) >= 0 ? '#166534' : '#dc2626'};">${fmt(frng?.valN)}</td>
+            <td class="num">${fmt(frng?.valN1)}</td>
+            <td>${(frng?.valN || 0) >= 0 ? 'Excédent de ressources stables pérennisant les immobilisations' : 'Insuffisance de ressources stables (fragilité structurelle)'}</td>
+          </tr>
+          <tr class="zebra">
+            <td><strong>Besoin en Fonds de Roulement Global (BFR)</strong></td>
+            <td class="num" style="font-weight:bold;">${fmt(bfr?.valN)}</td>
+            <td class="num">${fmt(bfr?.valN1)}</td>
+            <td>Besoin né de l'exploitation (Créances clients + Stocks - Dettes fournisseurs)</td>
+          </tr>
+          <tr style="background-color:#f0fdf4; font-weight:bold;">
+            <td style="color:#123a32;">TRÉSORERIE NETTE (TN = FRNG - BFR)</td>
+            <td class="num" style="color:${(tn?.valN || 0) >= 0 ? '#166534' : '#dc2626'}; font-size:9pt;">${fmt(tn?.valN)}</td>
+            <td class="num" style="font-size:9pt;">${fmt(tn?.valN1)}</td>
+            <td style="color:#123a32;">${(tn?.valN || 0) >= 0 ? 'Trésorerie nette positive assurant la solvabilité immédiate' : 'Dépendance aux concours et découverts bancaires'}</td>
+          </tr>
+          <tr>
+            <td>Capacité d'Autofinancement (CAF)</td>
+            <td class="num" style="font-weight:bold;">${fmt(caf?.valN)}</td>
+            <td class="num">—</td>
+            <td>Ressource interne dégagée par l'activité pour financer la croissance</td>
+          </tr>
+          <tr class="zebra">
+            <td>Free Cash Flow (Flux net de trésorerie disponible)</td>
+            <td class="num" style="font-weight:bold;">${fmt(fcf?.valN)}</td>
+            <td class="num">—</td>
+            <td>Cash résiduel après investissements opérationnels</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SAUT DE PAGE NORMÉ -->
+    <div class="page-break"></div>
+
+    <!-- ================= PAGE 3 : RATIOS DÉCISIONNELS & PLAN D'ACTION ================= -->
+    <div style="margin-bottom:12pt;">
+      <div style="display:flex; justify-content:space-between; border-bottom:1pt solid #123a32; padding-bottom:3pt; margin-bottom:8pt;">
+        <span style="font-size:8.5pt; font-weight:bold; color:#6b7280; text-transform:uppercase;">${esc(metadata.denomination)} · Exercice ${esc(metadata.anneeN)}</span>
+        <span style="font-size:8.5pt; color:#6b7280;">Page 3 / 3</span>
+      </div>
+
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:0 0 6pt 0;">
+        4. Ratios Stratégiques Décisionnels (10 Familles Clés SYSCOHADA)
+      </h2>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:12pt; font-size:8.5pt;">
+        <thead>
+          <tr style="background-color:#123a32; color:#ffffff;">
+            <th style="padding:5pt 8pt; text-align:left;">Famille / Indicateur</th>
+            <th style="padding:5pt 8pt; text-align:right;">Valeur N</th>
+            <th style="padding:5pt 8pt; text-align:right;">Valeur N-1</th>
+            <th style="padding:5pt 8pt; text-align:left;">Norme de Référence SYSCOHADA</th>
+            <th style="padding:5pt 8pt; text-align:center;">Appréciation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Rentabilité des Fonds Propres (ROE)</strong></td>
+            <td class="num" style="font-weight:bold;">${roe?.valN ?? 'N/A'}%</td>
+            <td class="num">${roe?.valN1 ? `${roe.valN1}%` : '—'}</td>
+            <td>Seuil standard : > 15.0%</td>
+            <td style="text-align:center; font-weight:bold; color:${(roe?.valN || 0) >= 15 ? '#166534' : '#b45309'};">${(roe?.valN || 0) >= 15 ? 'Excellent' : 'Moyen'}</td>
+          </tr>
+          <tr class="zebra">
+            <td><strong>Rentabilité Économique de l'Actif (ROA)</strong></td>
+            <td class="num" style="font-weight:bold;">${roa?.valN ?? 'N/A'}%</td>
+            <td class="num">${roa?.valN1 ? `${roa.valN1}%` : '—'}</td>
+            <td>Seuil standard : > 7.0%</td>
+            <td style="text-align:center; font-weight:bold; color:${(roa?.valN || 0) >= 7 ? '#166534' : '#b45309'};">${(roa?.valN || 0) >= 7 ? 'Solide' : 'À surveiller'}</td>
+          </tr>
+          <tr>
+            <td><strong>Ratio d'Autonomie Financière</strong></td>
+            <td class="num" style="font-weight:bold;">${autFin?.valN ?? 'N/A'}%</td>
+            <td class="num">${autFin?.valN1 ? `${autFin.valN1}%` : '—'}</td>
+            <td>Capitaux propres / Total bilan (Norme > 30%)</td>
+            <td style="text-align:center; font-weight:bold; color:${(autFin?.valN || 0) >= 30 ? '#166534' : '#dc2626'};">${(autFin?.valN || 0) >= 30 ? 'Conforme' : 'Vigilance'}</td>
+          </tr>
+          <tr class="zebra">
+            <td><strong>Liquidité Générale</strong></td>
+            <td class="num" style="font-weight:bold;">${liqGen?.valN ?? 'N/A'}</td>
+            <td class="num">${liqGen?.valN1 ?? '—'}</td>
+            <td>Actif circulant / Dettes circulantes (> 1.2x)</td>
+            <td style="text-align:center; font-weight:bold; color:${(liqGen?.valN || 0) >= 1.2 ? '#166534' : '#b45309'};">${(liqGen?.valN || 0) >= 1.2 ? 'Sécurisé' : 'Tendu'}</td>
+          </tr>
+          <tr>
+            <td><strong>Délai Moyen de Règlement Clients (DSO)</strong></td>
+            <td class="num" style="font-weight:bold;">${dso?.valN ?? 'N/A'} j</td>
+            <td class="num">${dso?.valN1 ? `${dso.valN1} j` : '—'}</td>
+            <td>Standard commercial : < 60 à 90 jours</td>
+            <td style="text-align:center; font-weight:bold; color:${(dso?.valN || 0) <= 90 ? '#166534' : '#dc2626'};">${(dso?.valN || 0) <= 90 ? 'Maîtrisé' : 'Allongé'}</td>
+          </tr>
+          <tr class="zebra">
+            <td><strong>Délai Moyen Règlement Fournisseurs (DPO)</strong></td>
+            <td class="num" style="font-weight:bold;">${dpo?.valN ?? 'N/A'} j</td>
+            <td class="num">${dpo?.valN1 ? `${dpo.valN1} j` : '—'}</td>
+            <td>Équilibre souhaité avec le crédit clients</td>
+            <td style="text-align:center;">Neutre</td>
+          </tr>
+          <tr>
+            <td><strong>Cycle de Conversion de Cash (CCC)</strong></td>
+            <td class="num" style="font-weight:bold;">${ccc?.valN ?? 'N/A'} j</td>
+            <td class="num">${ccc?.valN1 ? `${ccc.valN1} j` : '—'}</td>
+            <td>Délai total de rotation de la trésorerie opérationnelle</td>
+            <td style="text-align:center; font-weight:bold; color:${(ccc?.valN || 0) <= 60 ? '#166534' : '#b45309'};">${(ccc?.valN || 0) <= 60 ? 'Performant' : 'Modéré'}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- PLAN D'ACTION ET RECOMMANDATIONS -->
+      <h2 style="font-size:11.5pt; color:#123a32; border-bottom:1pt solid #cbd5e1; padding-bottom:3pt; margin:10pt 0 6pt 0;">
+        5. Plan d'Action & Recommandations Stratégiques Prioritaires
+      </h2>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:14pt; font-size:8.5pt;">
+        <thead>
+          <tr style="background-color:#123a32; color:#ffffff;">
+            <th style="padding:4pt 6pt; width:12%;">Priorité</th>
+            <th style="padding:4pt 6pt; width:38%;">Action Stratégique Recommandée</th>
+            <th style="padding:4pt 6pt; width:35%;">Justification Économique</th>
+            <th style="padding:4pt 6pt; width:15%;">Indicateur Clé</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${recommandations.slice(0, 4).map((r, i) => `
+            <tr class="${i % 2 === 1 ? 'zebra' : ''}">
+              <td style="font-weight:bold; color:${r.priorite === 'Haute' ? '#dc2626' : '#d97706'};">${esc(r.priorite)}</td>
+              <td><strong>${esc(r.action)}</strong></td>
+              <td style="font-size:8pt; color:#374151;">${esc(r.justification)}</td>
+              <td style="font-size:8pt; font-style:italic; color:#0f766e;">${esc(r.indicateurSuivi)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <!-- ATTESTATION ET BLOC DE SIGNATURE -->
+      <div style="border-top:1.5pt solid #cbd5e1; padding-top:8pt; margin-top:12pt; page-break-inside:avoid;">
+        <div style="font-size:7.5pt; color:#6b7280; text-align:justify; line-height:1.35; margin-bottom:10pt;">
+          <strong>Attestation de conformité méthodologique :</strong> Le présent rapport d'analyse financière est établi conformément aux prescriptions de l'Acte Uniforme de l'OHADA relatif au droit comptable et à l'information financière (AUDCIF - SYSCOHADA Révisé) et du modèle déclaratif officiel de la DGID du Sénégal (SEN-ETAFI). Les indicateurs et ratios sont rigoureusement calculés à partir des comptes réels de l'entreprise sans extrapolation.
+        </div>
+
+        <table style="width:100%; border:none; margin:0; font-size:8.5pt;">
+          <tr>
+            <td style="width:50%; border:none; vertical-align:top; padding:0;">
+              <p style="margin:0 0 3pt 0;">Fait à Dakar, le ${new Date().toLocaleDateString('fr-FR')}</p>
+              <div style="font-weight:bold; color:#123a32; margin-top:8pt;">Pour la Direction Financière / L'Analyste</div>
+              <div style="height:35pt;"></div>
+              <div style="border-top:1pt dashed #9ca3af; width:80%; font-size:7.5pt; color:#6b7280; padding-top:2pt;">
+                Visa & Cachet
+              </div>
+            </td>
+            <td style="width:50%; border:none; vertical-align:top; text-align:right; padding:0;">
+              <div style="font-weight:bold; color:#123a32; margin-top:11pt;">Pour la Direction Générale</div>
+              <div style="height:35pt;"></div>
+              <div style="border-top:1pt dashed #9ca3af; width:80%; margin-left:auto; font-size:7.5pt; color:#6b7280; padding-top:2pt; text-align:center;">
+                Signature & Approbation
+              </div>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  `;
+
+  printIsolatedHtml(`Rapport Financier A4 - ${metadata.denomination}`, reportHtml);
+}
+

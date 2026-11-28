@@ -12,7 +12,14 @@ import { generateExpertNarrative, askFinancialAnalyst, generateMissingRequiremen
 import { buildFinancialStatementsHtml, setupFinancialStatementsTabs, openFinancialStatementsModal } from './financial-statements-viewer.js';
 import { runTaxAudit } from './financial-tax-audit.js';
 import { generateManagementReportData, buildManagementReportHtml, downloadManagementReportDoc, printManagementReport } from './financial-management-report.js';
-import { exportManagementReportDoc, exportStrategicNoteDoc, exportExecutiveSummaryDoc, downloadOfficialLiasseXlsx, printIsolatedHtml } from './financial-exports.js';
+import { 
+  exportManagementReportDoc, 
+  exportStrategicNoteDoc, 
+  exportExecutiveSummaryDoc, 
+  downloadOfficialLiasseXlsx, 
+  printIsolatedHtml,
+  printOfficialA4FinancialReport 
+} from './financial-exports.js';
 import { ICONS } from './financial-icons.js';
 
 const fmt = n => (typeof n === 'number' ? (Math.round(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ') : String(n ?? ''));
@@ -1169,9 +1176,9 @@ function setupAiAssistant(data) {
 }
 
 function setupExportButtons(data) {
-  // Impression du rapport d'analyse global
+  // Impression du rapport d'analyse financière officiel A4 (formalise sans éléments superflus)
   document.getElementById('btnPrintAnalysisReport')?.addEventListener('click', () => {
-    window.print();
+    printOfficialA4FinancialReport(data);
   });
 
   // Export CSV de tous les indicateurs financiers

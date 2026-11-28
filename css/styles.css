@@ -1276,7 +1276,7 @@ details .inner { padding: 4px 16px 16px; }
 }
 
 @media print {
-  header, #nav, #navAnalysis, .tabs, .btn, #aiChatBox, #aiQuestionInput, #btnSendAiQuestion, .btn-suggest-q, .no-print, [data-go], .acts {
+  header, #nav, #navAnalysis, .tabs, .btn, #aiChatBox, #aiQuestionInput, #btnSendAiQuestion, .btn-suggest-q, .no-print, [data-go], .acts, #analysisTabsNav, #dropzoneExtras, #txtExtraNotes, #extraFilesList, #aiRequirementsList, #boxSimResults {
     display: none !important;
   }
   body, main {
@@ -1300,9 +1300,8 @@ details .inner { padding: 4px 16px 16px; }
     print-color-adjust: exact !important;
     page-break-after: avoid;
   }
-  .analysis-tab-pane {
-    display: block !important;
-    page-break-before: always;
+  .analysis-tab-pane[hidden] {
+    display: none !important;
   }
   .card {
     box-shadow: none !important;

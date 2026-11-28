@@ -160,7 +160,7 @@ const GEMINI_CONFIG = {
  * Assistant interactif conversationnel « FINSMART Analyste IA »
  * Propulsé par Google Gemini avec les états financiers réels de l'entreprise.
  */
-export async function askFinancialAnalyst(question, snap, metricsResult, controlsResult) {
+export async function askFinancialAnalyst(question, snap, metricsResult, controlsResult, extraContext = null) {
   if (!question || !String(question).trim()) return '';
 
   const { cr, bilan, equilibre, metadata } = snap;
@@ -191,7 +191,14 @@ export async function askFinancialAnalyst(question, snap, metricsResult, control
     `Rotation des Stocks : ${metricsMap?.get('IND_71')?.valN ?? 'N/A'} jours`,
     `Cycle de Conversion de Cash (CCC) : ${metricsMap?.get('IND_74')?.valN ?? 'N/A'} jours`,
     `Score de santé financière : ${score.total ?? 'N/A'} / 100 (${score.mention ?? ''})`
-  ].join('\n');
+  ];
+
+  if (extraContext?.notes) {
+    keyFacts.push(`Informations qualitatives complémentaires fournies : ${extraContext.notes}`);
+  }
+  if (extraContext?.documents && extraContext.documents.length) {
+    keyFacts.push(`Documents annexes fournis : ${extraContext.documents.map(d => `${d.name} (${d.summary || 'pièce justificative jointe'})`).join(' ; ')}`);
+  }
 
   const systemPrompt = `Tu es "FINSMART Analyste IA – Votre copilote financier", un Directeur Financier et Expert-Comptable de haut niveau expert du référentiel SYSCOHADA.
 Tu réponds aux dirigeants d'entreprise et directeurs financiers avec clarté, pertinence et professionnalisme.
@@ -202,7 +209,7 @@ Directives impératives :
 4. Sois concis et percutant (2 à 4 paragraphes maximum).
 
 Données réelles de l'entreprise :
-${keyFacts}`;
+${keyFacts.join('\n')}`;
 
   // Tentative avec Google Gemini API
   try {
@@ -219,7 +226,7 @@ ${keyFacts}`;
           parts: [{ text: String(question) }]
         }],
         generationConfig: {
-          maxOutputTokens: 600
+          maxOutputTokens: 700
         }
       })
     });
@@ -237,6 +244,178 @@ ${keyFacts}`;
 
   // Repli automatique sur l'analyseur déterministe local
   return askFinancialAnalystLocal(question, snap, metricsResult, controlsResult);
+}
+
+/**
+ * Analyse la situation financière et détermine précisément les documents et informations
+ * complémentaires à demander au client pour affiner et parfaire l'analyse financière.
+ * @param {object} snap
+ * @param {object} metricsResult
+ * @param {object} controlsResult
+ * @returns {Promise<Array>} Liste d'éléments requis avec justification
+ */
+export async function generateMissingRequirements(snap, metricsResult, controlsResult) {
+  const { cr, bilan, equilibre, metadata } = snap;
+  const { metricsMap } = metricsResult;
+  const requirements = [];
+
+  const dso = metricsMap.get('IND_72')?.valN;
+  const tn = equilibre?.tresorerieNette?.n || 0;
+  const detteNette = metricsMap.get('IND_54')?.valN || 0;
+  const stocks = bilan?.stocks?.n || 0;
+  const provRisques = bilan?.provisionsRisquesCharges?.n || 0;
+  const chPersVa = metricsMap.get('IND_84')?.valN;
+
+  // 1. Analyse DSO / Créances Clients
+  if (dso && dso > 60) {
+    requirements.push({
+      id: 'req_dso',
+      type: 'document',
+      titre: 'Balance âgée des créances clients & état des impayés',
+      motif: `Le délai de règlement clients ressort à ${dso} jours (supérieur à la norme de 60 jours), immobilisant une part importante du BFR.`,
+      interet: 'Permet d\'identifier les créances litigieuses ou en retard d\'échéance et d\'évaluer le risque de dépréciation réelle.',
+      formats: '.xlsx, .csv, .pdf'
+    });
+  }
+
+  // 2. Analyse Trésorerie & Découverts
+  if (tn < 0 || (bilan.totalTresoreriePassif?.n || 0) > 0) {
+    requirements.push({
+      id: 'req_cash',
+      type: 'document',
+      titre: 'Contrats de lignes bancaires & autorisations de découverts',
+      motif: `La trésorerie nette est déficitaire à ${fmt(tn)} FCFA avec un recours aux concours bancaires de ${fmt(bilan.totalTresoreriePassif?.n)} FCFA.`,
+      interet: 'Permet de vérifier le coût des agios, les taux effectifs globaux et la stabilité des concours bancaires consentis.',
+      formats: '.pdf, .docx'
+    });
+  }
+
+  // 3. Analyse Dettes Financières
+  if (detteNette > 0 || (bilan.dettesFinancieres?.n || 0) > 0) {
+    requirements.push({
+      id: 'req_dette',
+      type: 'document',
+      titre: 'Tableau d\'amortissement des emprunts & échéancier de la dette',
+      motif: `Les dettes financières s'élèvent à ${fmt(bilan.dettesFinancieres?.n)} FCFA (Endettement net : ${fmt(detteNette)} FCFA).`,
+      interet: 'Permet de mesurer précisément les annuités de remboursement à court terme et le ratio de couverture du service de la dette (DSCR).',
+      formats: '.xlsx, .pdf'
+    });
+  }
+
+  // 4. Analyse Stocks
+  if (stocks > 0) {
+    requirements.push({
+      id: 'req_stocks',
+      type: 'document',
+      titre: 'État d\'inventaire valorisé des stocks & méthode de valorisation',
+      motif: `Le niveau des stocks représente ${fmt(stocks)} FCFA dans l'actif circulant.`,
+      interet: 'Permet d\'identifier les stocks à rotation lente, obsolètes ou sous-provisionnés pesant sur le besoin en fonds de roulement.',
+      formats: '.xlsx, .csv, .pdf'
+    });
+  }
+
+  // 5. Analyse Masse salariale & Productivité
+  if (chPersVa && chPersVa > 60) {
+    requirements.push({
+      id: 'req_rh',
+      type: 'information',
+      titre: 'Répartition de la masse salariale (Permanent / Temporaire / Primes)',
+      motif: `Les charges de personnel absorbent ${chPersVa}% de la Valeur Ajoutée (seuil d'alerte > 65%).`,
+      interet: 'Permet de distinguer la charge fixe incompressible des variables opérationnelles et d\'évaluer la marge de manœuvre RH.',
+      formats: 'Note explicative ou fichier RH'
+    });
+  }
+
+  // 6. Informations qualitatives marché & stratégie
+  requirements.push({
+    id: 'req_strategie',
+    type: 'information',
+    titre: 'Faits marquants de l\'exercice & carnet de commandes prévisionnel',
+    motif: 'L\'analyse financière quantitative doit être éclairée par le contexte commercial réel et les perspectives opérationnelles.',
+    interet: 'Permet à l\'IA d\'adapter le diagnostic aux réalités sectorielles, gains de contrats majeurs ou investissements stratégiques.',
+    formats: 'Texte libre ou PV d\'assemblée générale'
+  });
+
+  return requirements;
+}
+
+/**
+ * Lance l'affinement complet de l'analyse financière avec les pièces jointes
+ * et informations qualitatives fournies par l'utilisateur.
+ * @param {object} extras - { notes: string, documents: Array<{ name: string, content: string }> }
+ * @param {object} snap
+ * @param {object} metricsResult
+ * @param {object} controlsResult
+ * @returns {Promise<object>} Rapport d'analyse affiné { synthese, impacts, recommandations, date }
+ */
+export async function refineFinancialAnalysisWithExtras(extras, snap, metricsResult, controlsResult) {
+  const { cr, bilan, equilibre, metadata } = snap;
+  const { metricsMap } = metricsResult;
+
+  const notesText = extras.notes ? String(extras.notes).trim() : 'Aucune note qualitative ajoutée.';
+  const docsSummary = (extras.documents && extras.documents.length)
+    ? extras.documents.map((d, i) => `--- DOCUMENT ${i + 1} : ${d.name} ---\n${d.content ? d.content.slice(0, 3000) : '(Fichier joint enregistré)'}`).join('\n\n')
+    : 'Aucun document numérique téléversé.';
+
+  const prompt = `Tu es "FINSMART Analyste IA", Directeur Financier et Expert-Comptable expert SYSCOHADA.
+Tu disposes des comptes de ${metadata.denomination} pour l'exercice ${metadata.anneeN} :
+- CA : ${fmt(cr.chiffreAffaires?.n)} FCFA (Croissance : ${metricsMap.get('IND_02')?.valN ?? 'N/A'}%)
+- EBE : ${fmt(cr.excedentBrutExploitation?.n)} FCFA
+- Résultat Net : ${fmt(cr.resultatNet?.n)} FCFA
+- FRNG : ${fmt(equilibre.frng?.n)} FCFA
+- BFR Global : ${fmt(equilibre.bfrGlobal?.n)} FCFA
+- Trésorerie Nette : ${fmt(equilibre.tresorerieNette?.n)} FCFA
+- Score de santé : ${controlsResult.healthScore?.total} / 100
+
+L'utilisateur vient de fournir des DOCUMENTS ET INFORMATIONS COMPLÉMENTAIRES D'AFFINEMENT :
+${notesText}
+
+Détail des pièces fournies :
+${docsSummary}
+
+Rédige une NOTE D'ANALYSE FINANCIÈRE APPROFONDIE & AFFINÉE structurée avec les sections suivantes :
+1. **Éclairage des chiffres par les nouvelles pièces** : En quoi ces documents et informations précisent ou modifient la lecture des états financiers officiels ?
+2. **Réévaluation des risques critiques** : BFR, liquidité immédiate, soutenabilité de la dette et rentabilité réelle.
+3. **Préconisations stratégiques sur-mesure** : 3 à 5 actions concrètes et prioritaires pour le chef d'entreprise intégrant ces éléments réels.
+
+Sois précis, professionnel, cite les montants en FCFA et ne formule que des constats et recommandations vérifiables.`;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CONFIG.model}:generateContent?key=${GEMINI_CONFIG.apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1200, temperature: 0.3 }
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text && text.trim()) {
+        return {
+          success: true,
+          content: text.trim(),
+          docsCount: extras.documents?.length || 0,
+          hasNotes: !!extras.notes,
+          timestamp: new Date().toISOString()
+        };
+      }
+    }
+  } catch (err) {
+    console.error('Erreur affinement Gemini:', err);
+  }
+
+  // Fallback structuré
+  return {
+    success: true,
+    content: `### Synthèse d'affinement financier (Mode local)\n\nLes informations complémentaires apportées (${extras.documents?.length || 0} document(s) et note qualitative) permettent de contextualiser la performance de **${metadata.denomination}** :\n\n- **Activité & Rentabilité** : Le Chiffre d'Affaires de ${fmt(cr.chiffreAffaires?.n)} FCFA et le résultat net de ${fmt(cr.resultatNet?.n)} FCFA doivent être interprétés au regard des événements signalés.\n- **Équilibre & Trésorerie** : La trésorerie nette de ${fmt(equilibre.tresorerieNette?.n)} FCFA bénéficie d'éléments d'explication spécifiques.\n\n*Recommandation :* Poursuivre le recouvrement des créances et sécuriser les lignes de trésorerie court terme.`,
+    docsCount: extras.documents?.length || 0,
+    hasNotes: !!extras.notes,
+    timestamp: new Date().toISOString()
+  };
 }
 
 /**

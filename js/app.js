@@ -3,6 +3,8 @@ import { SUPABASE_URL, SUPABASE_KEY, BRAND } from './config.js';
 import { parseBalance, checkSyscohadaRules, INFO_SECTIONS, INFO_TABLES, INFO_EXTRA, EFFECTIFS, nomFichier, fmt, BALANCE_COLUMNS } from './liasse.js';
 import { fillModele } from './xlsx-filler.js';
 import { renderFinancialAnalysisDashboard } from './financial-analysis/financial-dashboard.js';
+import { extractFinancialSnapshot } from './financial-analysis/financial-extractor.js';
+import { openFinancialStatementsModal } from './financial-analysis/financial-statements-viewer.js';
 
 const sb = window.__SB_MOCK__ ? window.__SB_MOCK__() : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
@@ -293,6 +295,7 @@ async function renderDashboard() {
       <div><h3>${esc(d.companies?.nom || 'Entreprise')}</h3><div class="meta">NINEA ${esc(d.companies?.ninea || '—')} · Exercice clos le ${esc(dateFr(d.date_fin) || d.exercice)}</div></div>
       <div>${badge(d.statut)} ${ctl} ${typeBadge}<div class="meta">Mis à jour le ${esc(dateTimeFr(d.updated_at))}</div></div>
       <div class="acts">
+        ${d.generated_at ? `<button type="button" class="btn sm btn-view-etats-dossier" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:600;" data-dossier-id="${d.id}" title="Visualiser les états financiers sur la plateforme avant téléchargement">👁️ Voir les états</button>` : ''}
         ${d.generated_at ? `<button class="btn ghost sm" onclick="location.hash='#/analysis/${d.id}'" title="Consulter l'analyse financière 100 indicateurs">📊 Analyse</button>` : ''}
         ${liasse ? `<button class="btn gold sm" data-dl="${esc(liasse.storage_path)}" data-name="${esc(liasse.nom_original)}">Télécharger la liasse</button>` : ''}
         <button class="btn ghost sm" onclick="location.hash='#/dossier/${d.id}'">${d.generated_at ? 'Ouvrir' : 'Continuer'}</button>
@@ -300,6 +303,30 @@ async function renderDashboard() {
       </div></article>`;
   }).join('');
   box.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => downloadStored('etats', b.dataset.dl, b.dataset.name)));
+  box.querySelectorAll('.btn-view-etats-dossier').forEach(b => b.addEventListener('click', async e => {
+    e.stopPropagation();
+    const exId = b.dataset.dossierId;
+    const targetDossier = (data || []).find(x => x.id === exId);
+    if (!targetDossier) return;
+    toast('Chargement des états financiers…');
+    const liasse = (targetDossier.exercise_files || []).find(f => f.type === 'etats_complet_xlsx' || f.type === 'etats_gratuit_xlsx');
+    let wb = null;
+    if (liasse?.storage_path) {
+      try {
+        const { data: blobData } = await sb.storage.from('etats').download(liasse.storage_path);
+        if (blobData) {
+          const buf = await blobData.arrayBuffer();
+          wb = window.XLSX.read(buf, { type: 'array' });
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+    const snap = extractFinancialSnapshot({ wb, exercise: targetDossier, company: targetDossier.companies });
+    openFinancialStatementsModal(snap, {
+      onDownload: liasse ? () => downloadStored('etats', liasse.storage_path, liasse.nom_original) : null
+    });
+  }));
   box.querySelectorAll('.btn-delete-dossier').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     deleteDossier(b.dataset.dossierId, b.dataset.dossierName, b.dataset.dossierEx);
@@ -373,12 +400,52 @@ async function deleteDossier(id, nom = 'ce dossier', dateFin = '') {
 $('#btnNew').addEventListener('click', () => (location.hash = '#/nouveau'));
 
 // ------------------------------------------------------------------ dossier : étapes
+async function renderDossierAnalysisStep() {
+  const box = $('#dossierAnalysisBox');
+  if (!box) return;
+  const d = state.dossier;
+  if (!d) return;
+
+  box.innerHTML = '<div class="card" style="padding:40px; text-align:center;"><div class="spinner"></div><p style="margin-top:14px; font-weight:600; color:var(--brand);">Calcul de l\'analyse financière du dossier…</p></div>';
+
+  let values = d.lastValues;
+  let wb = d.lastWb;
+
+  if (!values && !wb && d.exercise?.id) {
+    const liasse = (d.files || []).find(f => f.type === 'etats_complet_xlsx' || f.type === 'etats_gratuit_xlsx');
+    if (liasse?.storage_path) {
+      try {
+        const { data: blobData } = await sb.storage.from('etats').download(liasse.storage_path);
+        if (blobData) {
+          const buf = await blobData.arrayBuffer();
+          wb = window.XLSX.read(buf, { type: 'array' });
+          d.lastWb = wb;
+        }
+      } catch (e) { console.warn('Erreur chargement classeur liasse:', e); }
+    }
+  }
+
+  await renderFinancialAnalysisDashboard(box, {
+    values,
+    wb,
+    infos: d.infos || {},
+    exercise: d.exercise,
+    company: d.company,
+    sb
+  });
+}
+
 function setStep(n) {
   const d = state.dossier;
-  const maxStep = !d.exercise ? 1 : !(d.balN?.ok && d.balN1?.ok) ? 2 : 4;
+  const isGenerated = !!d?.exercise?.generated_at || !!d?.lastValues;
+  const maxStep = !d?.exercise ? 1 : !(d.balN?.ok && d.balN1?.ok) ? 2 : isGenerated ? 5 : 4;
   if (n > maxStep) n = maxStep;
   state.step = n;
   $$('.step-panel').forEach(p => (p.hidden = +p.dataset.panel !== n));
+
+  const nav5 = $('#stepNavItem5');
+  if (nav5) nav5.style.display = isGenerated ? 'inline-flex' : 'none';
+
   $$('#steps li').forEach(li => {
     const s = +li.dataset.step;
     li.classList.toggle('active', s === n);
@@ -387,6 +454,7 @@ function setStep(n) {
   });
   if (n === 3) renderInfosForm();
   if (n === 4) { checkStep4Monetization(); renderStoredResult(); }
+  if (n === 5) renderDossierAnalysisStep();
 }
 $$('#steps li').forEach(li => li.addEventListener('click', () => state.dossier && setStep(+li.dataset.step)));
 $$('[data-step-go]').forEach(b => b.addEventListener('click', () => setStep(+b.dataset.stepGo)));
@@ -2420,7 +2488,10 @@ function renderResult(r, fresh) {
     ${limitedBanner}
     <div class="status-banner ${cls}"><div><strong>${esc(title)}</strong><div class="small">Généré le ${esc(dateTimeFr(d.exercise?.generated_at || Date.now()))} · ${esc(r.fichier || '')}</div></div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-        <button class="btn gold" id="btnGoAnalysisFromDossier" style="font-weight:700;">📊 Analyse financière & Décisionnelle</button>
+        <button type="button" class="btn sm" id="btnPreviewEtatsDossier" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Consulter les états financiers complets (Bilan, CR, TFT) avant de télécharger le fichier">
+          <span>👁️</span> Visualiser les états financiers
+        </button>
+        <button class="btn gold" id="btnGoAnalysisFromDossier" style="font-weight:700;">📊 Analyse financière du dossier</button>
         <button class="btn primary" id="btnDlLiasse">${isLimited ? 'Télécharger l\'évaluation (.xlsx)' : 'Télécharger la liasse complète (.xlsx)'}</button>
       </div>
     </div>
@@ -2524,9 +2595,29 @@ function renderResult(r, fresh) {
     <p class="small muted" style="margin-top:14px">Le fichier reprend le modèle officiel <em>modele_etats_financiers_DGID (Nouveau)</em> : onglets inchangés, valeurs uniquement (aucune formule). Rappel : visa de l'expert-comptable ou du commissaire aux comptes requis pour le dépôt sur Sen-etafi.</p>`;
 
   // Écouteurs de téléchargement et déblocage
+  $('#btnPreviewEtatsDossier')?.addEventListener('click', async () => {
+    let values = d.lastValues;
+    let wb = d.lastWb;
+    if (!values && !wb && d.exercise?.id) {
+      const liasse = (d.files || []).find(f => f.type === 'etats_complet_xlsx' || f.type === 'etats_gratuit_xlsx');
+      if (liasse?.storage_path) {
+        try {
+          const { data: blobData } = await sb.storage.from('etats').download(liasse.storage_path);
+          if (blobData) {
+            const buf = await blobData.arrayBuffer();
+            wb = window.XLSX.read(buf, { type: 'array' });
+            d.lastWb = wb;
+          }
+        } catch (e) { console.warn(e); }
+      }
+    }
+    const snap = extractFinancialSnapshot({ values, wb, infos: d.infos || {}, exercise: d.exercise, company: d.company });
+    openFinancialStatementsModal(snap, { onDownload: () => $('#btnDlLiasse')?.click() });
+  });
+
   $('#btnGoAnalysisFromDossier')?.addEventListener('click', () => {
-    if (d.exercise?.id) location.hash = `#/analysis/${d.exercise.id}`;
-    else location.hash = '#/analysis';
+    setStep(5);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   $('#btnDlLiasse').addEventListener('click', async () => {

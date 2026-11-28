@@ -8,7 +8,8 @@
 import { extractFinancialSnapshot, determineEconomicProfile } from './financial-extractor.js';
 import { computeFinancialMetrics } from './financial-metrics.js';
 import { runFinancialControls } from './financial-controls.js';
-import { generateExpertNarrative, askFinancialAnalyst } from './financial-ai.js';
+import { generateExpertNarrative, askFinancialAnalyst, generateMissingRequirements, refineFinancialAnalysisWithExtras } from './financial-ai.js';
+import { buildFinancialStatementsHtml, setupFinancialStatementsTabs, openFinancialStatementsModal } from './financial-statements-viewer.js';
 import { runTaxAudit } from './financial-tax-audit.js';
 import { generateManagementReportData, buildManagementReportHtml, downloadManagementReportDoc } from './financial-management-report.js';
 import { ICONS } from './financial-icons.js';
@@ -102,7 +103,10 @@ function renderFullDashboardUI(container, data) {
         </div>
 
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <button type="button" class="btn sm" id="btnDownloadReportDoc" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Télécharger le Rapport de Gestion & Résolutions d'AGO au format Word (.doc)">
+          <button type="button" class="btn sm" id="btnHeaderViewEtats" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Visualiser les états financiers officiels (Bilan, Compte de résultat, TFT) avant téléchargement">
+            <span>👁️</span> <span>Visualiser les états</span>
+          </button>
+          <button type="button" class="btn sm" id="btnDownloadReportDoc" style="background:#1e40af; border:1px solid #3b82f6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Télécharger le Rapport de Gestion & Résolutions d'AGO au format Word (.doc)">
             ${ICONS.word} <span>Rapport AGO (.doc)</span>
           </button>
           <button type="button" class="btn gold sm" id="btnPrintAnalysisReport" style="display:inline-flex; align-items:center; gap:6px;">
@@ -111,8 +115,13 @@ function renderFullDashboardUI(container, data) {
           <button type="button" class="btn ghost sm" id="btnExportAnalysisXlsx" style="color:#fff; border-color:rgba(255,255,255,0.3); display:inline-flex; align-items:center; gap:6px;">
             ${ICONS.excel} <span>Exporter (.csv)</span>
           </button>
+          ${exercise?.id ? `
+            <button type="button" class="btn ghost sm" onclick="location.hash='#/dossier/${exercise.id}'" style="color:#fff; border-color:rgba(255,255,255,0.4); display:inline-flex; align-items:center; gap:6px;" title="Revenir dans les étapes du dossier">
+              <span>📁</span> <span>Dossier</span>
+            </button>
+          ` : ''}
           <button type="button" class="btn ghost sm" data-go="dashboard" style="color:#fff; border-color:rgba(255,255,255,0.3); display:inline-flex; align-items:center; gap:6px;">
-            ${ICONS.back} <span>Dossiers</span>
+            ${ICONS.back} <span>Tous les dossiers</span>
           </button>
         </div>
       </div>
@@ -155,6 +164,7 @@ function renderFullDashboardUI(container, data) {
       <button class="analysis-tab-btn" data-tab="rapport-gestion">${ICONS.rapport} <span>Rapport de Gestion & AGO</span></button>
       <button class="analysis-tab-btn" data-tab="scenarios">${ICONS.scenarios} <span>Scénarios N+1</span></button>
       <button class="analysis-tab-btn" data-tab="assistant">${ICONS.assistant} <span>FINSMART Analyste IA</span></button>
+      <button class="analysis-tab-btn" data-tab="etats-officiels"><span>📑</span> <span>États financiers (Bilan, CR, TFT)</span></button>
     </div>
 
     <!-- ================= CONTENU DES ONGLETS ================= -->
@@ -588,13 +598,13 @@ function renderFullDashboardUI(container, data) {
 
       <!-- 12. FINSMART ANALYSTE IA (ASSISTANT CONVERSATIONNEL) -->
       <div class="analysis-tab-pane" id="pane-assistant" hidden>
-        <div class="card" style="max-width:850px; margin:0 auto;">
+        <div class="card" style="max-width:850px; margin:0 auto; margin-bottom:20px;">
           <h2 style="display:flex; align-items:center; gap:8px;">${ICONS.assistant} FINSMART Analyste IA – Votre copilote financier</h2>
           <p class="muted small">Interrogez l'intelligence artificielle sur les états financiers réels de ${esc(snapshot.metadata.denomination)}.</p>
 
           <div id="aiChatBox" style="height:320px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:16px; background:#fbfcfb; display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">
             <div style="background:#eef2f6; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; max-width:85%;">
-              Bonjour ! Je suis <strong>FINSMART Analyste IA</strong>. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
+              Bonjour ! Je suis <strong>FINSMART Analyste IA</strong>, propulsé par Google Gemini. J'ai analysé en détail les 100 indicateurs financiers de <strong>${esc(snapshot.metadata.denomination)}</strong> pour l'exercice ${esc(snapshot.metadata.anneeN)}. Quelle question souhaitez-vous me poser ?
             </div>
           </div>
 
@@ -609,6 +619,73 @@ function renderFullDashboardUI(container, data) {
             <button type="button" class="link small btn-suggest-q" data-q="Mon niveau d'endettement est-il soutenable ?">Dette & Risques</button> ·
             <button type="button" class="link small btn-suggest-q" data-q="Comment améliorer mon BFR ?">Optimisation BFR</button>
           </div>
+        </div>
+
+        <!-- BOÎTE DE DIALOGUE & PERFECTIONNEMENT DE L'ANALYSE (DOCUMENTS REQUIS & NOTES COMPLÉMENTAIRES) -->
+        <div class="card" style="max-width:850px; margin:0 auto; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; padding:22px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0 0 4px 0; font-size:16.5px; display:flex; align-items:center; gap:8px; color:var(--brand);">
+                <span>✨</span> Boîte d'Affinement & Perfectionnement de l'Analyse Financière
+              </h3>
+              <p class="muted small" style="margin:0;">
+                Téléversez des pièces complémentaires ou saisissez des informations qualitatives pour permettre à l'IA d'affiner son diagnostic financier.
+              </p>
+            </div>
+            <button type="button" class="btn sm gold" id="btnRequestAiNeeds" style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+              <span>🎯</span> Que demande l'IA pour parfaire l'analyse ?
+            </button>
+          </div>
+
+          <!-- Liste dynamique des documents & questions suggérés par l'IA -->
+          <div id="aiRequirementsList" style="display:none; margin-bottom:16px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+            <div style="font-weight:700; color:var(--brand); margin-bottom:8px; font-size:13px; display:flex; align-items:center; gap:6px;">
+              <span>📋</span> Éléments recommandés par l'IA au vu des ratios de ${esc(snapshot.metadata.denomination)} :
+            </div>
+            <div id="aiRequirementsItems" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- Zone d'entrée des documents & saisie d'informations -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-top:12px;">
+            <!-- Zone Dépôt de fichiers -->
+            <div style="border:2px dashed #cbd5e1; border-radius:8px; padding:18px; text-align:center; background:#fff;" id="dropzoneExtras">
+              <div style="font-size:26px; margin-bottom:4px;">📁</div>
+              <strong style="font-size:13px; color:var(--brand);">Déposer un document complémentaire</strong>
+              <p class="small muted" style="margin:4px 0 10px;">Balance âgée clients, tableau d'emprunts, inventaire stocks, note interne (.xlsx, .csv, .pdf, .docx, .txt)</p>
+              <label class="btn ghost sm" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                <span>📎</span> Parcourir les fichiers
+                <input type="file" id="inputExtraFiles" accept=".xlsx,.xls,.csv,.pdf,.docx,.txt" multiple hidden>
+              </label>
+              <div id="extraFilesList" style="margin-top:10px; text-align:left; font-size:12px; display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+
+            <!-- Saisie d'informations qualitatives -->
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <label style="font-size:13px; font-weight:700; color:var(--ink);">Informations ou faits marquants de gestion :</label>
+              <textarea id="txtExtraNotes" class="search" style="width:100%; height:110px; resize:vertical; font-size:12.5px; padding:10px; border-radius:8px; border:1px solid var(--line);" placeholder="Ex: La hausse du BFR est due à la constitution d'un stock de réserve pour un marché de 180M FCFA signé en décembre ; un accord de rééchelonnement de prêt a été obtenu..."></textarea>
+              <button type="button" class="btn primary sm" id="btnRunRefinement" style="align-self:flex-start; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+                <span>🚀</span> Affiner l'analyse financière avec Gemini
+              </button>
+            </div>
+          </div>
+
+          <!-- Zone du résultat affiné -->
+          <div id="boxRefinementResult" style="display:none; margin-top:16px; background:#fff; border:1px solid #86efac; border-radius:8px; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="color:#166534; font-size:14px; display:flex; align-items:center; gap:6px;">
+                <span>✅</span> Note de Synthèse Approfondie & Recommandations Affinées
+              </strong>
+              <span id="refinementTimestamp" class="small muted"></span>
+            </div>
+            <div id="refinementContent" style="font-size:13px; line-height:1.6; color:#1e293b; white-space:pre-wrap;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 13. ÉTATS FINANCIERS OFFICIELS SYSCOHADA -->
+      <div class="analysis-tab-pane" id="pane-etats-officiels" hidden>
+        <div class="card" style="margin-bottom:20px;">
+          ${buildFinancialStatementsHtml(snapshot)}
         </div>
       </div>
 
@@ -741,6 +818,11 @@ function setupAiAssistant(data) {
   const btn = document.getElementById('btnSendAiQuestion');
   if (!box || !input || !btn) return;
 
+  const uploadedExtras = {
+    notes: '',
+    documents: []
+  };
+
   async function ask(q) {
     if (!q || !q.trim()) return;
     const userMsg = document.createElement('div');
@@ -758,10 +840,9 @@ function setupAiAssistant(data) {
     box.scrollTop = box.scrollHeight;
 
     try {
-      const answer = await askFinancialAnalyst(q, data.snapshot, data.metricsResult, data.controlsResult);
+      const answer = await askFinancialAnalyst(q, data.snapshot, data.metricsResult, data.controlsResult, uploadedExtras);
       const targetDiv = document.getElementById(loadingId);
       if (targetDiv) {
-        // Rendu propre avec saut de lignes et gras
         const formatted = esc(answer)
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
           .replace(/\n\n/g, '<br><br>')
@@ -780,6 +861,166 @@ function setupAiAssistant(data) {
   btn.addEventListener('click', () => ask(input.value));
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(input.value); });
   document.querySelectorAll('.btn-suggest-q').forEach(b => b.addEventListener('click', () => ask(b.dataset.q)));
+
+  // GESTION DES RECOMMANDATIONS DE L'IA POUR PARFAIRE L'ANALYSE
+  const btnNeeds = document.getElementById('btnRequestAiNeeds');
+  const reqBox = document.getElementById('aiRequirementsList');
+  const reqItems = document.getElementById('aiRequirementsItems');
+  if (btnNeeds && reqBox && reqItems) {
+    btnNeeds.addEventListener('click', async () => {
+      btnNeeds.disabled = true;
+      btnNeeds.innerHTML = '<span>⏳</span> Analyse des besoins en cours...';
+      try {
+        const reqs = await generateMissingRequirements(data.snapshot, data.metricsResult, data.controlsResult);
+        reqBox.style.display = 'block';
+        reqItems.innerHTML = reqs.map((r, i) => `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div>
+              <div style="font-weight:700; color:var(--ink); font-size:12.5px;">${i + 1}. ${esc(r.titre)}</div>
+              <div style="font-size:11.5px; color:#475569; margin-top:2px;"><strong>Constat :</strong> ${esc(r.motif)}</div>
+              <div style="font-size:11px; color:#166534; margin-top:2px;"><strong>Intérêt :</strong> ${esc(r.interet)} <span class="badge neutral" style="font-size:10px; margin-left:4px;">${esc(r.formats)}</span></div>
+            </div>
+            <button type="button" class="btn sm ghost btn-prefill-need" data-title="${esc(r.titre)}" style="white-space:nowrap; font-size:11px;">
+              Fournir ce point →
+            </button>
+          </div>
+        `).join('');
+
+        reqItems.querySelectorAll('.btn-prefill-need').forEach(btnNeed => {
+          btnNeed.addEventListener('click', () => {
+            const txt = document.getElementById('txtExtraNotes');
+            if (txt) {
+              txt.value = (txt.value ? txt.value + '\n\n' : '') + `[À propos de : ${btnNeed.dataset.title}] : `;
+              txt.focus();
+            }
+          });
+        });
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btnNeeds.disabled = false;
+        btnNeeds.innerHTML = '<span>🎯</span> Que demande l\'IA pour parfaire l\'analyse ?';
+      }
+    });
+  }
+
+  // GESTION DU DÉPÔT DE DOCUMENTS COMPLÉMENTAIRES
+  const inputFiles = document.getElementById('inputExtraFiles');
+  const filesList = document.getElementById('extraFilesList');
+  const dropzone = document.getElementById('dropzoneExtras');
+
+  function renderFileList() {
+    if (!filesList) return;
+    if (!uploadedExtras.documents.length) {
+      filesList.innerHTML = '<span class="muted" style="font-size:11px;">Aucun document téléversé pour l\'instant.</span>';
+      return;
+    }
+    filesList.innerHTML = uploadedExtras.documents.map((d, i) => `
+      <div style="background:#f1f5f9; padding:4px 8px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:600; color:var(--brand); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px;">
+          📄 ${esc(d.name)} <small style="color:#64748b;">(${esc(d.size)})</small>
+        </span>
+        <button type="button" class="link small btn-remove-doc" data-idx="${i}" style="color:#dc2626; font-weight:700;">✕</button>
+      </div>
+    `).join('');
+
+    filesList.querySelectorAll('.btn-remove-doc').forEach(b => {
+      b.addEventListener('click', () => {
+        uploadedExtras.documents.splice(+b.dataset.idx, 1);
+        renderFileList();
+      });
+    });
+  }
+
+  async function handleFiles(files) {
+    if (!files || !files.length) return;
+    for (const f of Array.from(files)) {
+      const sizeStr = f.size < 1024 * 1024 ? `${Math.round(f.size / 1024)} Ko` : `${(f.size / (1024 * 1024)).toFixed(1)} Mo`;
+      let content = '';
+      try {
+        if (f.name.endsWith('.csv') || f.name.endsWith('.txt')) {
+          content = await f.text();
+        } else if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
+          if (window.XLSX) {
+            const buf = await f.arrayBuffer();
+            const wb = window.XLSX.read(buf, { type: 'array' });
+            content = wb.SheetNames.slice(0, 3).map(n => `Feuille: ${n}\n` + window.XLSX.utils.sheet_to_csv(wb.Sheets[n]).slice(0, 2000)).join('\n');
+          } else {
+            content = `Classeur Excel: ${f.name}`;
+          }
+        } else {
+          content = `Fichier document annexé: ${f.name} (${f.type || 'format document'})`;
+        }
+      } catch (e) {
+        content = `Fichier: ${f.name}`;
+      }
+
+      uploadedExtras.documents.push({
+        name: f.name,
+        size: sizeStr,
+        content: content.slice(0, 3500)
+      });
+    }
+    renderFileList();
+  }
+
+  if (inputFiles) {
+    inputFiles.addEventListener('change', () => handleFiles(inputFiles.files));
+  }
+  if (dropzone) {
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--brand)'; });
+    dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = '#cbd5e1'; });
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.style.borderColor = '#cbd5e1';
+      handleFiles(e.dataTransfer.files);
+    });
+  }
+
+  // GESTION DU BOUTON D'AFFINEMENT AVEC GEMINI
+  const btnRun = document.getElementById('btnRunRefinement');
+  const txtNotes = document.getElementById('txtExtraNotes');
+  const boxResult = document.getElementById('boxRefinementResult');
+  const resContent = document.getElementById('refinementContent');
+  const resTime = document.getElementById('refinementTimestamp');
+
+  if (btnRun && txtNotes && boxResult && resContent) {
+    btnRun.addEventListener('click', async () => {
+      uploadedExtras.notes = txtNotes.value.trim();
+      if (!uploadedExtras.notes && !uploadedExtras.documents.length) {
+        alert('Veuillez déposer au moins un document ou saisir des informations qualitatives dans le champ texte pour affiner l\'analyse.');
+        return;
+      }
+
+      btnRun.disabled = true;
+      btnRun.innerHTML = '<span>⏳</span> Affinement par Gemini en cours...';
+
+      try {
+        const result = await refineFinancialAnalysisWithExtras(uploadedExtras, data.snapshot, data.metricsResult, data.controlsResult);
+        boxResult.style.display = 'block';
+        resTime.textContent = 'Affiné à l\'instant';
+        const formatted = esc(result.content)
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n\n/g, '<br><br>')
+          .replace(/\n/g, '<br>');
+        resContent.innerHTML = formatted;
+        boxResult.scrollIntoView({ behavior: 'smooth' });
+
+        // Ajouter un message dans le chat pour signaler l'intégration
+        const aiMsg = document.createElement('div');
+        aiMsg.style.cssText = 'background:#f0fdf4; border:1px solid #86efac; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.5; align-self:flex-start; max-width:85%;';
+        aiMsg.innerHTML = `<strong style="color:#166534;">FINSMART Analyste IA :</strong><br>J'ai bien intégré vos pièces complémentaires (${uploadedExtras.documents.length} document(s) et note d'éclairage). L'analyse financière et mes prochaines réponses tiendront pleinement compte de ces éléments !`;
+        box.appendChild(aiMsg);
+        box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        console.error(err);
+        alert('Erreur lors de l\'affinement : ' + err.message);
+      } finally {
+        btnRun.disabled = false;
+        btnRun.innerHTML = '<span>🚀</span> Affiner l\'analyse financière avec Gemini';
+      }
+    });
+  }
 }
 
 function setupExportButtons(data) {
@@ -798,6 +1039,15 @@ function setupExportButtons(data) {
   document.getElementById('btnDownloadReportDocPane')?.addEventListener('click', () => {
     downloadManagementReportDoc(data.managementReportData);
   });
+
+  document.getElementById('btnHeaderViewEtats')?.addEventListener('click', () => {
+    openFinancialStatementsModal(data.snapshot);
+  });
+
+  const paneEtats = document.getElementById('pane-etats-officiels');
+  if (paneEtats) {
+    setupFinancialStatementsTabs(paneEtats);
+  }
 }
 
 function exportAnalysisToCsvOrExcel(data) {

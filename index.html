@@ -131,6 +131,7 @@
       <li data-step="2"><span>2</span>Balances</li>
       <li data-step="3"><span>3</span>Informations</li>
       <li data-step="4"><span>4</span>Liasse</li>
+      <li data-step="5" id="stepNavItem5" style="display:none;"><span>5</span>📊 Analyse financière</li>
     </ol>
 
     <!-- étape 1 -->
@@ -219,6 +220,15 @@
         <div class="progress" id="progress" hidden><div class="bar"></div><span id="progressTxt">Calcul…</span></div>
         <div id="resultBox"></div>
       </div>
+    </div>
+
+    <!-- étape 5 : Analyse financière intégrée au dossier -->
+    <div class="step-panel" data-panel="5" id="stepPanelAnalysis" hidden>
+      <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn ghost sm" data-step-go="4">← Revenir à l'étape 4 (Liasse & Téléchargement)</button>
+        <span class="badge gold" style="font-size:12px; font-weight:700;">📊 Analyse financière du dossier en cours</span>
+      </div>
+      <div id="dossierAnalysisBox"></div>
     </div>
   </section>
 

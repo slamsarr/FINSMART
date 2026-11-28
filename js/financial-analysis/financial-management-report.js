@@ -319,5 +319,5 @@ export function downloadManagementReportDoc(data) {
  */
 export function printManagementReport(data) {
   const htmlContent = buildManagementReportHtml(data);
-  printIsolatedHtml(`Rapport de Gestion & AGO - ${data.metadata.denomination}`, htmlContent);
+  printIsolatedHtml(`Rapport de Gestion & AGO - ${data.metadata.denomination}`, htmlContent, data.metadata);
 }

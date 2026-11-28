@@ -1156,7 +1156,7 @@ function setupAiAssistant(data) {
           </div>
         </div>
         <div style="line-height:1.6; font-size:10pt;">${text}</div>
-      `);
+      `, data.snapshot.metadata);
     });
 
     document.getElementById('btnCopyRefinementText')?.addEventListener('click', async () => {

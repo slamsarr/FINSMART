@@ -1259,7 +1259,7 @@ export function setupFinancialStatementsTabs(root, snapshot = {}) {
     const activePane = root.querySelector('.fs-tab-pane:not([hidden])');
     const title = `${snapshot.metadata?.denomination || 'FINSMART'} - États Financiers`;
     if (activePane) {
-      printIsolatedHtml(title, activePane.innerHTML);
+      printIsolatedHtml(title, activePane.innerHTML, snapshot.metadata);
     } else {
       window.print();
     }
@@ -1382,7 +1382,7 @@ function initAllSheetsViewer(root, snapshot) {
         </div>
       </div>
       ${content}
-    `);
+    `, snapshot.metadata);
   };
 
   if (searchInput) {

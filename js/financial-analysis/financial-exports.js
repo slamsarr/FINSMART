@@ -13,10 +13,20 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 
 /**
  * Moteur d'impression dédié isolant le document pour une mise en page A4 parfaite.
+ * Intègre un en-tête de page répété institutionnel (running header) et un pied de page normé
+ * permettant d'identifier immédiatement tous les éléments sur chaque page imprimée.
  * @param {string} title
  * @param {string} htmlContent
+ * @param {object} [metadata]
  */
-export function printIsolatedHtml(title, htmlContent) {
+export function printIsolatedHtml(title, htmlContent, metadata = null) {
+  const meta = metadata || {
+    denomination: (title.split(' - ')[1] || title.split(' - ')[0] || 'ENTREPRISE').trim(),
+    anneeN: new Date().getFullYear(),
+    ninea: '',
+    rccm: ''
+  };
+
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
@@ -37,7 +47,7 @@ export function printIsolatedHtml(title, htmlContent) {
       <style>
         @page {
           size: A4 portrait;
-          margin: 12mm 15mm 15mm 15mm;
+          margin: 10mm 14mm 12mm 14mm;
         }
         @page :left {
           @bottom-right { content: "Page " counter(page); }
@@ -102,10 +112,122 @@ export function printIsolatedHtml(title, htmlContent) {
           page-break-inside: avoid;
           break-inside: avoid;
         }
+
+        /* Structure d'en-tête et pied de page récurrents pour identification de chaque page */
+        .report-print-container {
+          border-collapse: collapse;
+          width: 100%;
+          margin: 0;
+          border: none !important;
+          background: transparent !important;
+        }
+        .print-running-th,
+        .print-running-td {
+          border: none !important;
+          background: transparent !important;
+          color: inherit !important;
+          font-weight: normal;
+          padding: 0 !important;
+        }
+        .report-print-container > thead {
+          display: table-header-group;
+        }
+        .report-print-container > tfoot {
+          display: table-footer-group;
+        }
+        .print-running-header {
+          width: 100%;
+          border-bottom: 1.5pt solid #123a32;
+          padding-bottom: 4pt;
+          margin-bottom: 8pt;
+        }
+        .print-running-table {
+          width: 100%;
+          border-collapse: collapse;
+          border: none !important;
+          margin: 0 !important;
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 8pt;
+          line-height: 1.25;
+        }
+        .print-running-table td {
+          border: none !important;
+          background: transparent !important;
+          padding: 0 !important;
+          vertical-align: bottom;
+        }
+        .print-running-footer {
+          width: 100%;
+          border-top: 1pt solid #cbd5e1;
+          padding-top: 4pt;
+          margin-top: 8pt;
+        }
+        .print-running-footer-table {
+          width: 100%;
+          border-collapse: collapse;
+          border: none !important;
+          margin: 0 !important;
+          font-family: 'Segoe UI', Arial, sans-serif;
+          font-size: 7.5pt;
+          color: #6b7280;
+          line-height: 1.2;
+        }
+        .print-running-footer-table td {
+          border: none !important;
+          background: transparent !important;
+          padding: 0 !important;
+        }
       </style>
     </head>
     <body>
-      ${htmlContent}
+      <table class="report-print-container">
+        <thead>
+          <tr>
+            <th class="print-running-th">
+              <div class="print-running-header">
+                <table class="print-running-table">
+                  <tr>
+                    <td style="text-align:left; width:38%;">
+                      <div style="font-weight:800; color:#123a32; text-transform:uppercase; font-size:8.5pt;">${esc(meta.denomination || 'ENTREPRISE')}</div>
+                      <div style="font-size:7.5pt; color:#4b5563;">NINEA : ${esc(meta.ninea || 'Non renseigné')}${meta.rccm ? ` · RCCM : ${esc(meta.rccm)}` : ''}</div>
+                    </td>
+                    <td style="text-align:center; width:34%;">
+                      <div style="font-weight:700; color:#0f766e; text-transform:uppercase; font-size:8pt; letter-spacing:0.3pt;">${esc(title)}</div>
+                      <div style="font-size:7pt; color:#6b7280;">Système Comptable SYSCOHADA Révisé (AUDCIF)</div>
+                    </td>
+                    <td style="text-align:right; width:28%;">
+                      <div style="font-weight:700; color:#123a32; font-size:8pt;">Exercice clos le 31/12/${esc(meta.anneeN || new Date().getFullYear())}</div>
+                      <div style="font-size:7pt; color:#6b7280;">Édité le ${new Date().toLocaleDateString('fr-FR')}</div>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="print-running-td">
+              ${htmlContent}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td class="print-running-td">
+              <div class="print-running-footer">
+                <table class="print-running-footer-table">
+                  <tr>
+                    <td style="text-align:left;">FINSMART SaaS · Modèle Déclaratif DGID SEN-ETAFI</td>
+                    <td style="text-align:center;">Document Officiel de Gouvernance & Diagnostic Financier</td>
+                    <td style="text-align:right; color:#123a32; font-weight:600;">OHADA AUDCIF · Édition Certifiée</td>
+                  </tr>
+                </table>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
     </body>
     </html>
   `);
@@ -1056,9 +1178,9 @@ export function printOfficialA4FinancialReport(data) {
       <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
-            <th style="padding:5pt 8pt; text-align:left;">Poste SIG SYSCOHADA</th>
-            <th style="padding:5pt 8pt; text-align:right;">Exercice N (FCFA)</th>
-            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:left;">Poste SIG (SYSCOHADA Révisé)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N (${esc(metadata.anneeN)}) (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (${esc(metadata.anneeN1 || (metadata.anneeN - 1))}) (FCFA)</th>
             <th style="padding:5pt 8pt; text-align:right;">Variation %</th>
             <th style="padding:5pt 8pt; text-align:right;">% sur CA N</th>
           </tr>
@@ -1140,10 +1262,10 @@ export function printOfficialA4FinancialReport(data) {
       <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
-            <th style="padding:5pt 8pt; text-align:left;">Grand Masse Fonctionnelle</th>
-            <th style="padding:5pt 8pt; text-align:right;">Exercice N (FCFA)</th>
-            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (FCFA)</th>
-            <th style="padding:5pt 8pt; text-align:left;">Appréciation & Couverture</th>
+            <th style="padding:5pt 8pt; text-align:left;">Grande Masse Fonctionnelle</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N (${esc(metadata.anneeN)}) (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:right;">Exercice N-1 (${esc(metadata.anneeN1 || (metadata.anneeN - 1))}) (FCFA)</th>
+            <th style="padding:5pt 8pt; text-align:left;">Appréciation & Couverture de l'Actif</th>
           </tr>
         </thead>
         <tbody>
@@ -1190,11 +1312,11 @@ export function printOfficialA4FinancialReport(data) {
       <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
-            <th style="padding:5pt 8pt; text-align:left;">Famille / Indicateur</th>
-            <th style="padding:5pt 8pt; text-align:right;">Valeur N</th>
-            <th style="padding:5pt 8pt; text-align:right;">Valeur N-1</th>
+            <th style="padding:5pt 8pt; text-align:left;">Famille / Indicateur Stratégique</th>
+            <th style="padding:5pt 8pt; text-align:right;">Valeur N (${esc(metadata.anneeN)})</th>
+            <th style="padding:5pt 8pt; text-align:right;">Valeur N-1 (${esc(metadata.anneeN1 || (metadata.anneeN - 1))})</th>
             <th style="padding:5pt 8pt; text-align:left;">Norme de Référence SYSCOHADA</th>
-            <th style="padding:5pt 8pt; text-align:center;">Appréciation</th>
+            <th style="padding:5pt 8pt; text-align:center;">Appréciation & Statut</th>
           </tr>
         </thead>
         <tbody>
@@ -1260,10 +1382,10 @@ export function printOfficialA4FinancialReport(data) {
       <table style="width:100%; border-collapse:collapse; margin-bottom:12pt; font-size:8.5pt;">
         <thead>
           <tr style="background-color:#123a32; color:#ffffff;">
-            <th style="padding:4pt 6pt; width:12%;">Priorité</th>
+            <th style="padding:4pt 6pt; width:12%;">Urgence / Priorité</th>
             <th style="padding:4pt 6pt; width:38%;">Action Stratégique Recommandée</th>
-            <th style="padding:4pt 6pt; width:35%;">Justification Économique</th>
-            <th style="padding:4pt 6pt; width:15%;">Indicateur Clé</th>
+            <th style="padding:4pt 6pt; width:35%;">Justification Économique & Risque</th>
+            <th style="padding:4pt 6pt; width:15%;">Indicateur de Suivi</th>
           </tr>
         </thead>
         <tbody>
@@ -1307,6 +1429,6 @@ export function printOfficialA4FinancialReport(data) {
     </div>
   `;
 
-  printIsolatedHtml(`Rapport Financier A4 - ${metadata.denomination}`, reportHtml);
+  printIsolatedHtml(`Rapport Financier A4 - ${metadata.denomination}`, reportHtml, metadata);
 }
 

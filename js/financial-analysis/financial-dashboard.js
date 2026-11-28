@@ -751,11 +751,11 @@ function renderFullDashboardUI(container, data) {
             <button type="button" class="btn sm" id="btnSendAiQuestion" style="background:#123a32; border:1.5px solid #0f766e; color:#ffffff; font-weight:800; padding:8px 18px; border-radius:6px; cursor:pointer;">Envoyer</button>
           </div>
 
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-            <span class="small muted">Suggestions :</span>
-            <button type="button" class="link small btn-suggest-q" data-q="Quels postes expliquent la trésorerie ?">Trésorerie & Cash</button> ·
-            <button type="button" class="link small btn-suggest-q" data-q="Mon niveau d'endettement est-il soutenable ?">Dette & Risques</button> ·
-            <button type="button" class="link small btn-suggest-q" data-q="Comment améliorer mon BFR ?">Optimisation BFR</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center;">
+            <span class="small muted" style="font-weight:700;">Suggestions :</span>
+            <button type="button" class="btn sm btn-suggest-q" data-q="Quels postes expliquent la trésorerie ?" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; font-weight:700; font-size:11.5px; padding:5px 12px; border-radius:999px; cursor:pointer;">Trésorerie & Cash</button>
+            <button type="button" class="btn sm btn-suggest-q" data-q="Mon niveau d'endettement est-il soutenable ?" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; font-weight:700; font-size:11.5px; padding:5px 12px; border-radius:999px; cursor:pointer;">Dette & Risques</button>
+            <button type="button" class="btn sm btn-suggest-q" data-q="Comment améliorer mon BFR ?" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; font-weight:700; font-size:11.5px; padding:5px 12px; border-radius:999px; cursor:pointer;">Optimisation BFR</button>
           </div>
         </div>
 

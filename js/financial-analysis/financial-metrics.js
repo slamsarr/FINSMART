@@ -3,7 +3,7 @@
  * Moteur 2 : Catalogue déterministe des 100 indicateurs financiers (10 familles)
  * 
  * Règles impératives :
- * - Calculs strictement déterministes (aucune hallucination IA).
+ * - Calculs strictement déterministes et auditables.
  * - Sécurisation absolue des divisions par zéro et bases nulles ou négatives.
  * - Respect des conventions SYSCOHADA AUDCIF et du modèle officiel DGID Sen-etafi.
  */

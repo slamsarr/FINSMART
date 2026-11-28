@@ -103,7 +103,10 @@ function renderFullDashboardUI(container, data) {
         </div>
 
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <button type="button" class="btn sm" id="btnHeaderViewEtats" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Visualiser les états financiers officiels (Bilan, Compte de résultat, TFT) avant téléchargement">
+          <button type="button" class="btn sm" id="btnHeaderRefineAnalysis" style="background:linear-gradient(135deg, #e9b949 0%, #d97706 100%); color:#123a32; font-weight:800; border:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 8px rgba(233,185,73,0.35);" title="Renforcer et personnaliser cette analyse financière avec vos pièces et faits de gestion">
+            <span>🚀</span> <span>Renforcer l'analyse</span>
+          </button>
+          <button type="button" class="btn sm" id="btnHeaderViewEtats" style="background:#0f766e; border:1px solid #14b8a6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Visualiser les états financiers officiels (55 feuilles et 36 notes) avant téléchargement">
             <span>👁️</span> <span>Visualiser les états</span>
           </button>
           <button type="button" class="btn sm" id="btnDownloadReportDoc" style="background:#1e40af; border:1px solid #3b82f6; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Télécharger le Rapport de Gestion & Résolutions d'AGO au format Word (.doc)">
@@ -153,6 +156,9 @@ function renderFullDashboardUI(container, data) {
     <!-- ONGLETS DE NAVIGATION DU MODULE D'ANALYSE (FINTECH PILLS) -->
     <div class="analysis-tabs-nav" id="analysisTabsNav">
       <button class="analysis-tab-btn active" data-tab="vue-ensemble">${ICONS.overview} <span>Vue d'ensemble</span></button>
+      <button class="analysis-tab-btn" data-tab="renforcement" style="background:rgba(233,185,73,0.18); border:1px solid #e9b949; color:#b45309; font-weight:800;">
+        <span>🚀</span> <span>Renforcer l'analyse (IA)</span>
+      </button>
       <button class="analysis-tab-btn" data-tab="sig">${ICONS.sig} <span>Soldes & Marges (SIG)</span></button>
       <button class="analysis-tab-btn" data-tab="structure">${ICONS.structure} <span>Structure & Bilan</span></button>
       <button class="analysis-tab-btn" data-tab="equilibre">${ICONS.equilibre} <span>Équilibre & BFR</span></button>
@@ -163,8 +169,8 @@ function renderFullDashboardUI(container, data) {
       <button class="analysis-tab-btn" data-tab="fiscalite">${ICONS.fiscalite} <span>Audit Fiscal DGID</span></button>
       <button class="analysis-tab-btn" data-tab="rapport-gestion">${ICONS.rapport} <span>Rapport de Gestion & AGO</span></button>
       <button class="analysis-tab-btn" data-tab="scenarios">${ICONS.scenarios} <span>Scénarios N+1</span></button>
-      <button class="analysis-tab-btn" data-tab="assistant">${ICONS.assistant} <span>FINSMART Analyste IA</span></button>
-      <button class="analysis-tab-btn" data-tab="etats-officiels"><span>📑</span> <span>États financiers (Bilan, CR, TFT)</span></button>
+      <button class="analysis-tab-btn" data-tab="assistant">${ICONS.assistant} <span>Chat Analyste IA</span></button>
+      <button class="analysis-tab-btn" data-tab="etats-officiels"><span>📑</span> <span>États financiers (55 Feuilles)</span></button>
     </div>
 
     <!-- ================= CONTENU DES ONGLETS ================= -->
@@ -224,6 +230,28 @@ function renderFullDashboardUI(container, data) {
           </div>
         </div>
 
+        <!-- ENCART STRATÉGIQUE : RENFORCEMENT DE L'ANALYSE (OPTIONNEL & NON BLOQUANT) -->
+        <div class="card" style="margin-bottom:22px; border:2px solid #e9b949; background:linear-gradient(135deg, #fffbeb 0%, #fef3c7 40%, #ffffff 100%); border-radius:10px; padding:18px 22px; box-shadow:0 4px 14px rgba(233,185,73,0.12);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+            <div style="max-width:740px;">
+              <div style="display:inline-flex; align-items:center; gap:6px; background:#fef08a; color:#854d0e; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; text-transform:uppercase; margin-bottom:6px;">
+                <span>✨</span> OPTIONNEL & NON BLOQUANT · BASÉ SUR L'ÉTAT FINANCIER GÉNÉRÉ
+              </div>
+              <h3 style="margin:2px 0 4px 0; font-size:17px; color:#123a32; font-weight:800; display:flex; align-items:center; gap:8px;">
+                <span>🚀</span> Renforcer et Personnaliser cette Analyse Financière avec Finsmart
+              </h3>
+              <p style="margin:0; font-size:12.5px; color:#475569; line-height:1.5;">
+                L'analyse officielle de base (100 indicateurs, conformité SYSCOHADA et score de santé financière globale) est déjà entièrement calculée et consultable ci-dessous. Vous pouvez l'enrichir et l'approfondir à tout moment en apportant des documents de gestion ou en répondant aux suggestions de l'IA.
+              </p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button type="button" class="btn primary sm" id="btnGoToRefinement" style="font-weight:800; display:inline-flex; align-items:center; gap:6px; padding:9px 18px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+                <span>🚀</span> <span>Renforcer l'analyse maintenant ➔</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- 8 CARTES KPI PRINCIPALES -->
         <div class="grid4" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:20px;">
           ${renderKpiCard('Chiffre d\'affaires', ca.valN, ca.valN1, croissCa.valN, '%', 'IND_01')}
@@ -273,7 +301,77 @@ function renderFullDashboardUI(container, data) {
         </div>
       </div>
 
-      <!-- 2. SOLDES INTERMÉDIAIRES DE GESTION -->
+      <!-- 2. COCKPIT DE RENFORCEMENT & PERSONNALISATION DE L'ANALYSE (OPTIONNEL & NON BLOQUANT) -->
+      <div class="analysis-tab-pane" id="pane-renforcement" hidden>
+        <div class="card" style="max-width:920px; margin:0 auto; border:2px solid #e9b949; border-radius:12px; background:#fff; padding:24px; box-shadow:0 6px 20px rgba(0,0,0,0.06);">
+          
+          <!-- EN-TÊTE STRATÉGIQUE DU COCKPIT -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; border-bottom:1px solid #e2e8f0; padding-bottom:18px; margin-bottom:18px;">
+            <div>
+              <div style="display:inline-flex; align-items:center; gap:6px; background:#fef08a; color:#854d0e; font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; text-transform:uppercase; margin-bottom:6px;">
+                <span>✨</span> OPTIONNEL & NON BLOQUANT · BASÉ SUR L'ÉTAT FINANCIER GÉNÉRÉ
+              </div>
+              <h2 style="margin:2px 0 6px 0; font-size:20px; color:var(--brand); font-weight:800; display:flex; align-items:center; gap:8px;">
+                <span>🚀</span> Cockpit de Renforcement & Personnalisation de l'Analyse
+              </h2>
+              <p class="muted small" style="margin:0; max-width:680px; line-height:1.5;">
+                L'analyse officielle de votre entreprise (100 indicateurs, 20 contrôles de cohérence SYSCOHADA et score de santé globale) est déjà prête. Pour approfondir le diagnostic, expliquer des variations atypiques et obtenir des recommandations stratégiques sur-mesure, vous pouvez enrichir l'analyse avec vos pièces de gestion.
+              </p>
+            </div>
+            <button type="button" class="btn sm gold" id="btnRequestAiNeeds" style="display:inline-flex; align-items:center; gap:6px; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+              <span>🎯</span> Que demande l'IA pour parfaire l'analyse ?
+            </button>
+          </div>
+
+          <!-- LISTE DYNAMIQUE DES DOCUMENTS & QUESTIONS SUGGÉRÉS PAR L'IA -->
+          <div id="aiRequirementsList" style="display:none; margin-bottom:20px; background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--brand); border-radius:8px; padding:16px;">
+            <div style="font-weight:700; color:var(--brand); margin-bottom:10px; font-size:13.5px; display:flex; align-items:center; gap:6px;">
+              <span>📋</span> Éléments recommandés par l'IA au vu des états financiers de ${esc(snapshot.metadata.denomination)} :
+            </div>
+            <div id="aiRequirementsItems" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- ZONE D'ENTRÉE DES DOCUMENTS & SAISIE D'INFORMATIONS QUALITATIVES -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:18px; margin-top:12px;">
+            
+            <!-- Zone Dépôt de fichiers -->
+            <div style="border:2px dashed #cbd5e1; border-radius:10px; padding:20px; text-align:center; background:#fafafa;" id="dropzoneExtras">
+              <div style="font-size:32px; margin-bottom:6px;">📁</div>
+              <strong style="font-size:13.5px; color:var(--brand);">Déposer vos pièces complémentaires</strong>
+              <p class="small muted" style="margin:6px 0 12px; line-height:1.4;">
+                Balance détaillée N, grand livre, relevés, tableau d'emprunts, inventaire de stocks ou note interne (.xlsx, .csv, .pdf, .docx, .txt)
+              </p>
+              <label class="btn ghost sm" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+                <span>📎</span> Parcourir les fichiers
+                <input type="file" id="inputExtraFiles" accept=".xlsx,.xls,.csv,.pdf,.docx,.txt" multiple hidden>
+              </label>
+              <div id="extraFilesList" style="margin-top:12px; text-align:left; font-size:12px; display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+
+            <!-- Saisie d'informations qualitatives -->
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <label style="font-size:13px; font-weight:700; color:var(--ink);">Faits marquants & contexte de gestion :</label>
+              <textarea id="txtExtraNotes" class="search" style="width:100%; height:120px; resize:vertical; font-size:12.5px; padding:12px; border-radius:8px; border:1px solid var(--line); line-height:1.45;" placeholder="Ex: La hausse du BFR est liée à un stock de sécurité constitué pour un marché public de 180M FCFA signé en fin d'exercice ; un accord de rééchelonnement bancaire a été obtenu..."></textarea>
+              <button type="button" class="btn primary sm" id="btnRunRefinement" style="align-self:flex-start; display:inline-flex; align-items:center; gap:6px; font-weight:700; padding:8px 16px;">
+                <span>🚀</span> Affiner l'analyse financière avec Finsmart
+              </button>
+            </div>
+          </div>
+
+          <!-- ZONE DU RÉSULTAT AFFINÉ -->
+          <div id="boxRefinementResult" style="display:none; margin-top:20px; background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+              <strong style="color:#166534; font-size:15px; display:flex; align-items:center; gap:6px;">
+                <span>✅</span> Note de Synthèse Approfondie & Recommandations Personnalisées
+              </strong>
+              <span id="refinementTimestamp" class="small muted"></span>
+            </div>
+            <div id="refinementContent" style="font-size:13.5px; line-height:1.65; color:#1e293b; white-space:pre-wrap;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. SOLDES INTERMÉDIAIRES DE GESTION -->
       <div class="analysis-tab-pane" id="pane-sig" hidden>
         <div class="card" style="margin-bottom:20px;">
           <h2>Formation du Résultat et Soldes Intermédiaires (SYSCOHADA)</h2>
@@ -621,64 +719,15 @@ function renderFullDashboardUI(container, data) {
           </div>
         </div>
 
-        <!-- BOÎTE DE DIALOGUE & PERFECTIONNEMENT DE L'ANALYSE (DOCUMENTS REQUIS & NOTES COMPLÉMENTAIRES) -->
-        <div class="card" style="max-width:850px; margin:0 auto; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; padding:22px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-            <div>
-              <h3 style="margin:0 0 4px 0; font-size:16.5px; display:flex; align-items:center; gap:8px; color:var(--brand);">
-                <span>✨</span> Boîte d'Affinement & Perfectionnement de l'Analyse Financière
-              </h3>
-              <p class="muted small" style="margin:0;">
-                Téléversez des pièces complémentaires ou saisissez des informations qualitatives pour permettre à l'IA d'affiner son diagnostic financier.
-              </p>
-            </div>
-            <button type="button" class="btn sm gold" id="btnRequestAiNeeds" style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
-              <span>🎯</span> Que demande l'IA pour parfaire l'analyse ?
-            </button>
-          </div>
-
-          <!-- Liste dynamique des documents & questions suggérés par l'IA -->
-          <div id="aiRequirementsList" style="display:none; margin-bottom:16px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
-            <div style="font-weight:700; color:var(--brand); margin-bottom:8px; font-size:13px; display:flex; align-items:center; gap:6px;">
-              <span>📋</span> Éléments recommandés par l'IA au vu des ratios de ${esc(snapshot.metadata.denomination)} :
-            </div>
-            <div id="aiRequirementsItems" style="display:flex; flex-direction:column; gap:8px;"></div>
-          </div>
-
-          <!-- Zone d'entrée des documents & saisie d'informations -->
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-top:12px;">
-            <!-- Zone Dépôt de fichiers -->
-            <div style="border:2px dashed #cbd5e1; border-radius:8px; padding:18px; text-align:center; background:#fff;" id="dropzoneExtras">
-              <div style="font-size:26px; margin-bottom:4px;">📁</div>
-              <strong style="font-size:13px; color:var(--brand);">Déposer un document complémentaire</strong>
-              <p class="small muted" style="margin:4px 0 10px;">Balance âgée clients, tableau d'emprunts, inventaire stocks, note interne (.xlsx, .csv, .pdf, .docx, .txt)</p>
-              <label class="btn ghost sm" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                <span>📎</span> Parcourir les fichiers
-                <input type="file" id="inputExtraFiles" accept=".xlsx,.xls,.csv,.pdf,.docx,.txt" multiple hidden>
-              </label>
-              <div id="extraFilesList" style="margin-top:10px; text-align:left; font-size:12px; display:flex; flex-direction:column; gap:6px;"></div>
-            </div>
-
-            <!-- Saisie d'informations qualitatives -->
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <label style="font-size:13px; font-weight:700; color:var(--ink);">Informations ou faits marquants de gestion :</label>
-              <textarea id="txtExtraNotes" class="search" style="width:100%; height:110px; resize:vertical; font-size:12.5px; padding:10px; border-radius:8px; border:1px solid var(--line);" placeholder="Ex: La hausse du BFR est due à la constitution d'un stock de réserve pour un marché de 180M FCFA signé en décembre ; un accord de rééchelonnement de prêt a été obtenu..."></textarea>
-              <button type="button" class="btn primary sm" id="btnRunRefinement" style="align-self:flex-start; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
-                <span>🚀</span> Affiner l'analyse financière avec Finsmart
-              </button>
-            </div>
-          </div>
-
-          <!-- Zone du résultat affiné -->
-          <div id="boxRefinementResult" style="display:none; margin-top:16px; background:#fff; border:1px solid #86efac; border-radius:8px; padding:16px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <strong style="color:#166534; font-size:14px; display:flex; align-items:center; gap:6px;">
-                <span>✅</span> Note de Synthèse Approfondie & Recommandations Affinées
-              </strong>
-              <span id="refinementTimestamp" class="small muted"></span>
-            </div>
-            <div id="refinementContent" style="font-size:13px; line-height:1.6; color:#1e293b; white-space:pre-wrap;"></div>
-          </div>
+        <!-- INVITATION VERS LE COCKPIT DE RENFORCEMENT -->
+        <div class="card" style="max-width:850px; margin:0 auto; padding:18px 22px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
+          <p style="margin:0 0 10px 0; font-size:13.5px; color:#334155; line-height:1.5;">
+            💡 <strong>Vous disposez de pièces de gestion ou de précisions qualitatives ?</strong><br>
+            <span style="font-size:12px; color:#64748b;">(Grand livre, balance détaillée, inventaire, rééchelonnement bancaire, faits marquants de gestion)</span>
+          </p>
+          <button type="button" class="btn sm gold" id="btnSwitchToRefinementFromAssistant" style="font-weight:800; display:inline-flex; align-items:center; gap:6px;">
+            <span>🚀</span> <span>Accéder au Cockpit de Renforcement de l'Analyse</span>
+          </button>
         </div>
       </div>
 
@@ -741,13 +790,32 @@ function renderSigRow(label, n, n1, isBold = false, isHighlight = false) {
 
 function setupAnalysisTabs() {
   const tabs = document.querySelectorAll('#analysisTabsNav .analysis-tab-btn');
-  tabs.forEach(t => t.addEventListener('click', () => {
-    tabs.forEach(x => x.classList.toggle('active', x === t));
-    const target = t.dataset.tab;
-    document.querySelectorAll('.analysis-tab-pane').forEach(p => {
+  const panes = document.querySelectorAll('.analysis-tab-pane');
+
+  const switchTo = target => {
+    tabs.forEach(x => x.classList.toggle('active', x.dataset.tab === target));
+    panes.forEach(p => {
       p.hidden = p.id !== `pane-${target}`;
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  tabs.forEach(t => t.addEventListener('click', () => {
+    switchTo(t.dataset.tab);
   }));
+
+  // Boutons stratégiques de redirection vers le renforcement de l'analyse
+  document.getElementById('btnHeaderRefineAnalysis')?.addEventListener('click', () => {
+    switchTo('renforcement');
+  });
+
+  document.getElementById('btnGoToRefinement')?.addEventListener('click', () => {
+    switchTo('renforcement');
+  });
+
+  document.getElementById('btnSwitchToRefinementFromAssistant')?.addEventListener('click', () => {
+    switchTo('renforcement');
+  });
 }
 
 function setupSimulationSliders(data) {

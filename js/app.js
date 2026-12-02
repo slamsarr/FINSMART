@@ -5,6 +5,8 @@ import { fillModele } from './xlsx-filler.js';
 import { renderFinancialAnalysisDashboard } from './financial-analysis/financial-dashboard.js';
 import { extractFinancialSnapshot } from './financial-analysis/financial-extractor.js';
 import { openFinancialStatementsModal } from './financial-analysis/financial-statements-viewer.js';
+import { loadFormulaOverrides, getActiveEngineOverrides } from './formula-overrides.js';
+import { initAdminFormulasManager, renderAdminFormulasTab, updateAdminFormulaBadges } from './admin-formulas.js';
 
 const sb = window.__SB_MOCK__ ? window.__SB_MOCK__() : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
@@ -229,12 +231,30 @@ async function checkPaymentReturnParams() {
 
 async function onSession(session) {
   state.user = session ? session.user : null;
-  if (!state.user) { show('auth'); return; }
+  if (!state.user) {
+    window.__FINSMART_IS_ADMIN__ = false;
+    show('auth');
+    return;
+  }
   await refreshProfile();
   await checkPaymentReturnParams();
+  await loadFormulaOverrides(sb);
   const isAdmin = !!state.profile?.is_admin;
+  window.__FINSMART_IS_ADMIN__ = isAdmin;
   $('#whoami').innerHTML = `${esc(state.profile.nom_complet || state.user.email)}${isAdmin ? ' <span class="badge ok" style="font-size:10px; padding:2px 7px; font-weight:800; background:#065f46; color:#fff; border-radius:12px; margin-left:6px; vertical-align:middle;">👑 ADMIN</span>' : ''}`;
   $('#navAdmin').hidden = !isAdmin;
+  if (isAdmin) {
+    initAdminFormulasManager({
+      getBaseEngine: loadEngine,
+      sb,
+      getUserEmail: () => state.user?.email || '',
+      isAdmin: () => !!state.profile?.is_admin,
+      toast,
+      onOverridesChanged: () => {
+        if (state.dossier) state.dossier.lastValues = null;
+      }
+    });
+  }
   route();
 }
 
@@ -267,6 +287,7 @@ async function route() {
   if (h.startsWith('dossier/')) return openDossier(h.split('/')[1]);
   if (h === 'nouveau') return newDossier();
   if (h === 'pricing') return renderPricing();
+  if (h === 'admin/formulas' && state.profile.is_admin) { await renderAdmin(); switchAdminTab('formulas'); return; }
   if (h === 'admin' && state.profile.is_admin) return renderAdmin();
   return renderDashboard();
 }
@@ -1659,10 +1680,14 @@ $('#btnStep3').addEventListener('click', async () => { await saveInfos(true); se
 let worker = null;
 function compute(payload) {
   worker ||= new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  const enrichedPayload = {
+    ...payload,
+    engineOverrides: getActiveEngineOverrides()
+  };
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }) => (data.ok ? resolve(data) : reject(new Error(data.error)));
     worker.onerror = e => reject(new Error(e.message || 'Erreur du moteur de calcul'));
-    worker.postMessage(payload);
+    worker.postMessage(enrichedPayload);
   });
 }
 // ------------------------------------------------------------------ modales & monétisation
@@ -3059,11 +3084,13 @@ function switchAdminTab(targetTab) {
   const tabDossiers = $('#adminTabDossiers'); if (tabDossiers) tabDossiers.hidden = targetTab !== 'dossiers';
   const tabPayments = $('#adminTabPayments'); if (tabPayments) tabPayments.hidden = targetTab !== 'payments';
   const tabCredits = $('#adminTabCredits'); if (tabCredits) tabCredits.hidden = targetTab !== 'credits';
+  const tabFormulas = $('#adminTabFormulas'); if (tabFormulas) tabFormulas.hidden = targetTab !== 'formulas';
 
   if (targetTab === 'users') drawAdminUsers();
   if (targetTab === 'dossiers') drawAdmin();
   if (targetTab === 'payments') renderAdminPayments();
   if (targetTab === 'credits') renderAdminCredits();
+  if (targetTab === 'formulas') renderAdminFormulasTab();
 }
 
 $$('[data-admin-tab]').forEach(tab => tab.addEventListener('click', () => {
@@ -3345,6 +3372,7 @@ async function renderAdmin() {
     // Affichage des vues
     drawAdminUsers();
     drawAdmin();
+    updateAdminFormulaBadges();
   } catch (err) {
     console.error('Erreur renderAdmin:', err);
     toast('Erreur chargement administration : ' + err.message, true);

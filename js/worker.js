@@ -1,10 +1,14 @@
 // Calcul du moteur SEN_ETAFI hors du fil principal (l'interface reste fluide)
 import { buildWorkbook, collectValues, readResults } from './liasse.js';
+import { applyEngineOverrides } from './formula-overrides.js';
 let enginePromise = null;
 const loadEngine = url => (enginePromise ||= fetch(url).then(r => { if (!r.ok) throw new Error('engine.json introuvable'); return r.json(); }));
 self.onmessage = async ({ data }) => {
   try {
-    const engine = await loadEngine(data.engineUrl);
+    const baseEngine = await loadEngine(data.engineUrl);
+    const engine = data.engineOverrides && Object.keys(data.engineOverrides).length
+      ? applyEngineOverrides(baseEngine, data.engineOverrides)
+      : baseEngine;
     const t0 = Date.now();
     const wb = buildWorkbook(engine, data.balN, data.balN1, data.infos);
     const values = collectValues(wb, engine);

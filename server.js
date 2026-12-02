@@ -549,11 +549,75 @@ async function handlePayTechApi(req, res, parsedUrl) {
   return sendJson(res, 404, { ok: false, error: 'Route PayTech non trouvée' });
 }
 
+// ------------------------------------------------------------------ Admin Formulas Overrides API
+const FORMULA_OVERRIDES_PATH = path.join(__dirname, 'formula-overrides.json');
+
+function readFormulaOverridesFile() {
+  if (!fs.existsSync(FORMULA_OVERRIDES_PATH)) {
+    return { version: 1, engine: {}, metrics: {}, updatedAt: null };
+  }
+  try {
+    const raw = fs.readFileSync(FORMULA_OVERRIDES_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return {
+      version: 1,
+      engine: parsed?.engine && typeof parsed.engine === 'object' ? parsed.engine : {},
+      metrics: parsed?.metrics && typeof parsed.metrics === 'object' ? parsed.metrics : {},
+      updatedAt: parsed?.updatedAt || null
+    };
+  } catch (e) {
+    console.error('Erreur lecture formula-overrides.json:', e.message);
+    return { version: 1, engine: {}, metrics: {}, updatedAt: null };
+  }
+}
+
+async function handleAdminFormulasApi(req, res, parsedUrl) {
+  const { pathname } = parsedUrl;
+  const method = req.method.toUpperCase();
+
+  if (method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    });
+    res.end();
+    return;
+  }
+
+  if (pathname === '/api/admin/formulas' && method === 'GET') {
+    return sendJson(res, 200, { ok: true, data: readFormulaOverridesFile() });
+  }
+
+  if (pathname === '/api/admin/formulas' && method === 'POST') {
+    try {
+      const body = await parseBody(req);
+      const data = body?.data && typeof body.data === 'object' ? body.data : body;
+      const sanitized = {
+        version: 1,
+        engine: data?.engine && typeof data.engine === 'object' ? data.engine : {},
+        metrics: data?.metrics && typeof data.metrics === 'object' ? data.metrics : {},
+        updatedAt: new Date().toISOString(),
+        updatedBy: body?.updatedBy || data?.updatedBy || 'admin'
+      };
+      fs.writeFileSync(FORMULA_OVERRIDES_PATH, JSON.stringify(sanitized, null, 2), 'utf-8');
+      return sendJson(res, 200, { ok: true, data: sanitized });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: err.message });
+    }
+  }
+
+  return sendJson(res, 404, { ok: false, error: 'Route formules non trouvée' });
+}
+
 // ------------------------------------------------------------------ Serveur HTTP
 const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
   // Routes API
+  if (parsedUrl.pathname.startsWith('/api/admin/formulas')) {
+    return handleAdminFormulasApi(req, res, parsedUrl);
+  }
   if (parsedUrl.pathname.startsWith('/api/paydunya')) {
     return handlePayDunyaApi(req, res, parsedUrl);
   }

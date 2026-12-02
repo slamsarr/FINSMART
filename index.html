@@ -330,6 +330,9 @@
       <button type="button" class="analysis-tab-btn" data-admin-tab="credits">
         <span>⚡</span> Attribution & Journal des Crédits
       </button>
+      <button type="button" class="analysis-tab-btn" data-admin-tab="formulas">
+        <span>🧮</span> Formules & Moteur <span class="badge neutral" id="adminBadgeFormulasMod" style="margin-left:4px; font-size:11px;">63 feuilles</span>
+      </button>
     </div>
 
     <!-- Onglet 1 : Utilisateurs Inscrits -->
@@ -486,6 +489,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Onglet 5 : Gestionnaire & Éditeur de Formules (Super-Admin) -->
+    <div id="adminTabFormulas" hidden></div>
   </section>
   </section>
 
@@ -698,12 +704,121 @@
 
 
 
+<!-- Modale Super-Admin : Éditeur de Formule Excel (Moteur SEN-ETAFI / DGID) -->
+<dialog id="modalExcelFormulaEditor" style="border:none; border-radius:12px; padding:0; max-width:720px; width:94%; box-shadow:0 24px 60px rgba(15,23,42,0.35);">
+  <div style="background:linear-gradient(135deg, #123a32, #0f766e); color:#fff; padding:16px 22px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div style="font-size:11px; font-weight:800; color:#e9b949; text-transform:uppercase; letter-spacing:0.05em;">👑 Éditeur de Formule Excel · Moteur SEN-ETAFI</div>
+      <h3 style="margin:2px 0 0 0; font-size:17px; color:#fff;">Feuille : <span id="edExcelSheet">—</span></h3>
+    </div>
+    <button type="button" id="btnModalExcelClose" style="background:rgba(255,255,255,0.16); color:#fff; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:16px; font-weight:700;">✕</button>
+  </div>
+  <form id="formExcelFormulaEditor" style="padding:20px 22px; display:flex; flex-direction:column; gap:14px;">
+    <div style="display:grid; grid-template-columns:180px 1fr; gap:12px; align-items:end;">
+      <label style="margin:0;">
+        <span style="font-size:12px; font-weight:700; color:#123a32;">Cellule / Plage *</span>
+        <input id="edExcelAddrInput" required placeholder="ex: E15 ou H7:H5006" style="font-family:Consolas, monospace; font-weight:800; margin-top:4px;">
+      </label>
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:9px 12px;">
+        <div style="font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase;">Libellé / Contexte</div>
+        <div id="edExcelContextLabel" style="font-size:13px; font-weight:700; color:#0f172a; margin-top:2px;">—</div>
+      </div>
+    </div>
+
+    <div id="edExcelOriginalBox" style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:7px; padding:10px 12px;">
+      <div style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:4px;">Formule d'origine (référence SYSCOHADA / DGID) :</div>
+      <code id="edExcelOriginalCode" style="font-family:Consolas, monospace; font-size:12px; color:#475569; word-break:break-all;"></code>
+    </div>
+
+    <label style="margin:0;">
+      <span style="font-size:12px; font-weight:700; color:#123a32;">Formule Excel active (commençant par « = ») *</span>
+      <textarea id="edExcelFormulaText" rows="4" required style="font-family:Consolas, 'Courier New', monospace; font-size:13px; margin-top:4px; line-height:1.45; width:100%; padding:10px; border:1.5px solid #94a3b8; border-radius:7px;" placeholder="=SUM(E11:E14)"></textarea>
+    </label>
+
+    <div id="edExcelValidationStatus" style="padding:9px 12px; border-radius:7px; border:1px solid #cbd5e1; font-size:12.5px;"></div>
+
+    <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+      <label style="display:inline-flex; align-items:center; gap:7px; margin:0; cursor:pointer; font-size:12.5px; font-weight:600; color:#334155;">
+        <input type="checkbox" id="edExcelIsArray" style="width:auto; margin:0;">
+        Formule matricielle (Array / CSE)
+      </label>
+      <input id="edExcelNote" placeholder="Motif / note d'audit (optionnel)…" style="flex:1; min-width:220px; margin:0; font-size:12.5px;">
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e2e8f0; padding-top:14px; flex-wrap:wrap;">
+      <button type="button" id="btnModalExcelReset" class="btn sm" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca; font-weight:700;">
+        ↩️ Restaurer l'originale
+      </button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button type="button" id="btnModalExcelCancel" class="btn sm outline">Annuler</button>
+        <button type="submit" id="btnModalExcelSave" class="btn sm primary" style="font-weight:800;">💾 Enregistrer la formule</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modale Super-Admin : Éditeur de Formule d'Indicateur Financier (100 Indicateurs) -->
+<dialog id="modalMetricFormulaEditor" style="border:none; border-radius:12px; padding:0; max-width:760px; width:94%; box-shadow:0 24px 60px rgba(15,23,42,0.35);">
+  <div style="background:linear-gradient(135deg, #123a32, #0f766e); color:#fff; padding:16px 22px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div style="font-size:11px; font-weight:800; color:#e9b949; text-transform:uppercase; letter-spacing:0.05em;">👑 Éditeur de Formule · 100 Indicateurs Financiers</div>
+      <h3 id="edMetricCodeTitle" style="margin:2px 0 0 0; font-size:17px; color:#fff;">—</h3>
+    </div>
+    <button type="button" id="btnModalMetricClose" style="background:rgba(255,255,255,0.16); color:#fff; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:16px; font-weight:700;">✕</button>
+  </div>
+  <form id="formMetricFormulaEditor" style="padding:20px 22px; display:flex; flex-direction:column; gap:13px;">
+    <div style="display:grid; grid-template-columns:1fr 130px; gap:12px;">
+      <label style="margin:0;">
+        <span style="font-size:12px; font-weight:700; color:#123a32;">Intitulé de l'indicateur *</span>
+        <input id="edMetricLabel" required style="margin-top:4px;">
+      </label>
+      <label style="margin:0;">
+        <span style="font-size:12px; font-weight:700; color:#123a32;">Unité *</span>
+        <input id="edMetricUnit" required placeholder="%, FCFA, jours, x" style="margin-top:4px;">
+      </label>
+    </div>
+
+    <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:7px; padding:8px 12px; font-size:12px; color:#475569;">
+      <strong>Formule SYSCOHADA d'origine :</strong> <span id="edMetricOriginalDoc"></span>
+    </div>
+
+    <label style="margin:0;">
+      <span style="font-size:12px; font-weight:700; color:#123a32;">Formule affichée (dans les rapports, tableaux et exports Excel) *</span>
+      <input id="edMetricFormulaDoc" required style="margin-top:4px;">
+    </label>
+
+    <label style="margin:0;">
+      <span style="font-size:12px; font-weight:700; color:#123a32;">Expression mathématique exécutable (optionnelle — recalcule automatiquement N et N-1)</span>
+      <input id="edMetricExpr" placeholder="ex: (RN / CP) * 100  ou  (CLIENTS / CA) * NB_JOURS" style="font-family:Consolas, monospace; font-size:13px; margin-top:4px;">
+    </label>
+
+    <div>
+      <div style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:5px;">Variables financières disponibles (cliquez pour insérer · fonctions : ABS, MAX, MIN, ROUND, SQRT, IF) :</div>
+      <div id="edMetricVarChips" style="display:flex; flex-wrap:wrap; gap:5px; max-height:95px; overflow-y:auto; padding:6px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px;"></div>
+    </div>
+
+    <div id="edMetricValidationStatus" style="padding:9px 12px; border-radius:7px; border:1px solid #cbd5e1; font-size:12.5px;"></div>
+
+    <input id="edMetricNote" placeholder="Motif / commentaire d'audit (optionnel)…" style="font-size:12.5px; margin:0;">
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e2e8f0; padding-top:14px; flex-wrap:wrap;">
+      <button type="button" id="btnModalMetricReset" class="btn sm" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca; font-weight:700;">
+        ↩️ Restaurer l'original
+      </button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button type="button" id="btnModalMetricCancel" class="btn sm outline">Annuler</button>
+        <button type="submit" id="btnModalMetricSave" class="btn sm primary" style="font-weight:800;">💾 Enregistrer l'indicateur</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer class="foot">FINSMART · Conseil financier et outils SYSCOHADA · Sénégal — <span id="footContact"></span></footer>
 
 <script src="vendor/supabase.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="js/app.js?v=20261117_admin_pro_v1"></script>
+<script type="module" src="js/app.js?v=20261202_admin_formulas_v1"></script>
 </body>
 </html>

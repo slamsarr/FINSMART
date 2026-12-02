@@ -8,6 +8,8 @@
  * - Respect des conventions SYSCOHADA AUDCIF et du modèle officiel DGID Sen-etafi.
  */
 
+import { getActiveMetricOverrides, extractMetricVariables, evaluateMetricExpr } from '../formula-overrides.js';
+
 // Helper sécurisé pour les divisions
 function safeDiv(num, den, fallback = null) {
   if (den === null || den === undefined || isNaN(den) || Math.abs(den) < 0.000001) return fallback;
@@ -47,7 +49,7 @@ function calcVarPoints(tN, tN1) {
  * @param {object} snap - Données extraites par financial-extractor.js
  * @returns {{ metrics: Array<object>, metricsMap: Map<string, object>, families: object }}
  */
-export function computeFinancialMetrics(snap) {
+export function computeFinancialMetrics(snap, options = {}) {
   const { cr, bilan, tft, equilibre, social, metadata } = snap;
   const metrics = [];
   const metricsMap = new Map();
@@ -1291,6 +1293,37 @@ export function computeFinancialMetrics(snap) {
       : 'CAFG négative ou incalculable : risque de surendettement.'
   });
 
+  // Application des surcharges de formules administrateur (si actives)
+  const metricOverrides = options.skipOverrides ? {} : (options.metricOverrides || getActiveMetricOverrides());
+  if (metricOverrides && Object.keys(metricOverrides).length) {
+    const varsN = extractMetricVariables(snap, 'n');
+    const varsN1 = extractMetricVariables(snap, 'n1');
+    for (const m of metrics) {
+      const ov = metricOverrides[m.id];
+      if (!ov) continue;
+      m.originalFormula = m.formula;
+      if (ov.label && ov.label.trim()) m.label = ov.label.trim();
+      if (ov.unit && ov.unit.trim()) m.unit = ov.unit.trim();
+      if (ov.formula && ov.formula.trim()) m.formula = ov.formula.trim();
+      m.isCustomFormula = true;
+      if (ov.expr && ov.expr.trim()) {
+        m.customExpr = ov.expr.trim();
+        try {
+          const newN = evaluateMetricExpr(ov.expr, varsN);
+          const newN1 = evaluateMetricExpr(ov.expr, varsN1);
+          m.valN = newN;
+          m.valN1 = newN1;
+          const v = calcVar(newN, newN1);
+          m.varAbs = v.abs;
+          m.varPct = v.pct;
+          m.computable = newN !== null;
+        } catch (err) {
+          console.warn(`[FINSMART] Formule personnalisée invalide pour ${m.id}:`, err.message);
+        }
+      }
+    }
+  }
+
   // Regroupement par famille pour l'affichage synthétique
   const families = {};
   for (const m of metrics) {
@@ -1305,4 +1338,36 @@ export function computeFinancialMetrics(snap) {
     count: metrics.length,
     computableCount: metrics.filter(m => m.computable).length
   };
+}
+
+/**
+ * Retourne le catalogue de référence des 100 indicateurs (sans avoir besoin d'un dossier chargé),
+ * utilisé par la console Super-Admin pour consulter et personnaliser les formules.
+ */
+export function getDefaultMetricsCatalog() {
+  const zeroPair = () => ({ n: 1000, n1: 900 });
+  const makeProxy = () => new Proxy({}, {
+    get: (target, prop) => {
+      if (prop in target) return target[prop];
+      return zeroPair();
+    }
+  });
+  const dummySnap = {
+    cr: makeProxy(),
+    bilan: makeProxy(),
+    tft: makeProxy(),
+    equilibre: makeProxy(),
+    social: { effectifTotal: 10, masseSalariale: 1000 },
+    metadata: { dureeMois: 12, anneeN: 2024, anneeN1: 2023 }
+  };
+  const res = computeFinancialMetrics(dummySnap, { skipOverrides: true });
+  return res.metrics.map(m => ({
+    id: m.id,
+    num: m.num,
+    code: m.code,
+    family: m.family,
+    label: m.label,
+    unit: m.unit,
+    formula: m.formula
+  }));
 }

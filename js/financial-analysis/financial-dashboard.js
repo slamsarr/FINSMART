@@ -130,6 +130,11 @@ function renderFullDashboardUI(container, data) {
           <button type="button" class="btn sm" id="btnExportAnalysisXlsx" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Exporter le catalogue des 100 indicateurs financiers sous format Excel (.xlsx)">
             ${ICONS.excel} <span>100 Indicateurs (.xlsx)</span>
           </button>
+          ${typeof window !== 'undefined' && window.__FINSMART_IS_ADMIN__ ? `
+            <button type="button" class="btn sm" onclick="location.hash='#/admin/formulas'" style="background:#e9b949; border:1px solid #d97706; color:#123a32; font-weight:800; display:inline-flex; align-items:center; gap:6px;" title="Consulter et modifier les formules du moteur Excel et des 100 indicateurs (Réservé Super-Admin)">
+              <span>🧮</span> <span>Formules (Admin)</span>
+            </button>
+          ` : ''}
           ${exercise?.id ? `
             <button type="button" class="btn sm" onclick="location.hash='#/dossier/${exercise.id}'" style="color:#ffffff; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.6); font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Revenir dans les étapes du dossier">
               <span>📁</span> <span>Dossier</span>

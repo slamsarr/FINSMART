@@ -9,10 +9,11 @@ create table if not exists public.app_admins (
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
 
--- Insérez votre email administrateur principal ici :
+-- Insérez vos emails administrateurs principaux ici :
 insert into public.app_admins (email)
 values 
-  ('souleymane.aw@gmail.com')
+  ('souleymane.aw@gmail.com'),
+  ('slamsarr@gmail.com')
 on conflict (email) do nothing;
 
 -- 2. Table des profils utilisateurs

@@ -27,11 +27,27 @@ function toast(msg, err = false) {
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.className = 'toast'), 4200);
 }
 function setMsg(el, text, kind = '') { el.textContent = text || ''; el.className = 'msg ' + kind; }
+function closeMobileNav() {
+  const drawer = $('#topbarDrawer');
+  const burger = $('#btnMobileMenu');
+  if (drawer) drawer.classList.remove('is-open');
+  if (burger) burger.setAttribute('aria-expanded', 'false');
+}
 function show(view) {
   $$('.view').forEach(v => (v.hidden = v.id !== 'view-' + view));
   $('#nav').hidden = view === 'auth';
+  const activeNav = (view === 'dossier' || view === 'analysis') ? 'dashboard' : view;
+  $$('#nav .nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.go === activeNav));
+  closeMobileNav();
   window.scrollTo(0, 0);
 }
+$('#btnMobileMenu')?.addEventListener('click', () => {
+  const drawer = $('#topbarDrawer');
+  const burger = $('#btnMobileMenu');
+  if (!drawer || !burger) return;
+  const isOpen = drawer.classList.toggle('is-open');
+  burger.setAttribute('aria-expanded', String(isOpen));
+});
 function badge(statut) { const [l, k] = STATUTS[statut] || [statut, 'neutral']; return `<span class="badge ${k}">${esc(l)}</span>`; }
 const dateFr = d => (d ? new Date(d).toLocaleDateString('fr-FR') : '');
 const dateTimeFr = d => (d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '');

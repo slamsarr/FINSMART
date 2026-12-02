@@ -61,8 +61,21 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
   const denomination = company.nom || infos.denomination || getStr('Page de garde', 'B5', 'Entreprise');
   const ninea = company.ninea || infos.ninea || getStr('Page de garde', 'B8', '');
   const rccm = company.rc || infos.rccm || getStr('Page de garde', 'B17', '');
+  const formeJuridique = company.forme_juridique || infos.formeJur || 'Société Commerciale';
+  const adresse = company.adresse || infos.adresse || infos.ville || 'Dakar, Sénégal';
+  const activitePrincipale = infos.activite || getStr('Page de garde', 'B28', '') || 'Activités générales';
   const secteur = infos.activite || company.forme_juridique || getStr('Page de garde', 'B28', 'Activités générales');
-  const dureeMois = Number(infos.dureePrec || 12) || 12;
+
+  // Durée réelle de l'exercice N (calculée depuis debut/fin si présents, sinon 12 mois)
+  let dureeMois = 12;
+  if (infos.debut && infos.fin) {
+    const d1 = new Date(infos.debut);
+    const d2 = new Date(infos.fin);
+    if (!isNaN(d1.getTime()) && !isNaN(d2.getTime()) && d2 > d1) {
+      const m = Math.round((d2.getTime() - d1.getTime()) / (30.4375 * 86400000));
+      if (m >= 1 && m <= 24) dureeMois = m;
+    }
+  }
 
   // 2. COMPTE DE RÉSULTAT (SIG SYSCOHADA)
   const cr = {
@@ -143,6 +156,8 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
     banquesCaisses: { n: get('BILAN PAYSAGE', 'F34'), n1: get('BILAN PAYSAGE', 'G34'), ref: 'BS' },
     totalTresorerieActif: { n: get('BILAN PAYSAGE', 'F35'), n1: get('BILAN PAYSAGE', 'G35'), ref: 'BT' },
     ecartsConversionActif: { n: get('BILAN PAYSAGE', 'F36'), n1: get('BILAN PAYSAGE', 'G36'), ref: 'BU' },
+    totalGeneralActifBrut: { n: get('BILAN PAYSAGE', 'D37'), n1: 0, ref: 'BZ_Brut' },
+    totalGeneralAmortDeprec: { n: get('BILAN PAYSAGE', 'E37'), n1: 0, ref: 'BZ_Amort' },
     totalGeneralActif: { n: get('BILAN PAYSAGE', 'F37'), n1: get('BILAN PAYSAGE', 'G37'), ref: 'BZ' },
 
     // Capitaux Propres
@@ -184,20 +199,34 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
   const tft = {
     tresorerieOuverture: { n: get('FLUX DE TRESORERIE', 'E8'), n1: get('FLUX DE TRESORERIE', 'F8'), ref: 'ZA' },
     cafg: { n: get('FLUX DE TRESORERIE', 'E10'), n1: get('FLUX DE TRESORERIE', 'F10'), ref: 'FA' },
-    variationBFR_TFT: { n: get('FLUX DE TRESORERIE', 'E11') + get('FLUX DE TRESORERIE', 'E12') + get('FLUX DE TRESORERIE', 'E13') + get('FLUX DE TRESORERIE', 'E14'), n1: 0, ref: 'Var_BFR' },
+    variationBFR_TFT: {
+      n: get('FLUX DE TRESORERIE', 'E11') + get('FLUX DE TRESORERIE', 'E12') + get('FLUX DE TRESORERIE', 'E13') + get('FLUX DE TRESORERIE', 'E14'),
+      n1: get('FLUX DE TRESORERIE', 'F11') + get('FLUX DE TRESORERIE', 'F12') + get('FLUX DE TRESORERIE', 'F13') + get('FLUX DE TRESORERIE', 'F14'),
+      ref: 'Var_BFR'
+    },
     fluxTresorerieOperationnels: { n: get('FLUX DE TRESORERIE', 'E16'), n1: get('FLUX DE TRESORERIE', 'F16'), ref: 'ZB' },
 
     decaissementsImmosIncorp: { n: get('FLUX DE TRESORERIE', 'E18'), n1: get('FLUX DE TRESORERIE', 'F18'), ref: 'FF' },
     decaissementsImmosCorp: { n: get('FLUX DE TRESORERIE', 'E19'), n1: get('FLUX DE TRESORERIE', 'F19'), ref: 'FG' },
     decaissementsImmosFinanc: { n: get('FLUX DE TRESORERIE', 'E20'), n1: get('FLUX DE TRESORERIE', 'F20'), ref: 'FH' },
-    totalDecaissementsInvestissements: { n: get('FLUX DE TRESORERIE', 'E18') + get('FLUX DE TRESORERIE', 'E19') + get('FLUX DE TRESORERIE', 'E20'), n1: 0 },
-    encaissementsCessionsImmos: { n: get('FLUX DE TRESORERIE', 'E21') + get('FLUX DE TRESORERIE', 'E22'), n1: 0 },
+    totalDecaissementsInvestissements: {
+      n: get('FLUX DE TRESORERIE', 'E18') + get('FLUX DE TRESORERIE', 'E19') + get('FLUX DE TRESORERIE', 'E20'),
+      n1: get('FLUX DE TRESORERIE', 'F18') + get('FLUX DE TRESORERIE', 'F19') + get('FLUX DE TRESORERIE', 'F20')
+    },
+    encaissementsCessionsImmos: {
+      n: get('FLUX DE TRESORERIE', 'E21') + get('FLUX DE TRESORERIE', 'E22'),
+      n1: get('FLUX DE TRESORERIE', 'F21') + get('FLUX DE TRESORERIE', 'F22')
+    },
     fluxTresorerieInvestissement: { n: get('FLUX DE TRESORERIE', 'E23'), n1: get('FLUX DE TRESORERIE', 'F23'), ref: 'ZC' },
 
     augmentationsCapital: { n: get('FLUX DE TRESORERIE', 'E25'), n1: get('FLUX DE TRESORERIE', 'F25'), ref: 'FK' },
     subventionsInvestissementRecues: { n: get('FLUX DE TRESORERIE', 'E26'), n1: get('FLUX DE TRESORERIE', 'F26'), ref: 'FL' },
     dividendesVerses: { n: get('FLUX DE TRESORERIE', 'E28'), n1: get('FLUX DE TRESORERIE', 'F28'), ref: 'FN' },
-    empruntsNouveaux: { n: get('FLUX DE TRESORERIE', 'E31') + get('FLUX DE TRESORERIE', 'E32'), n1: 0, ref: 'FO+FP' },
+    empruntsNouveaux: {
+      n: get('FLUX DE TRESORERIE', 'E31') + get('FLUX DE TRESORERIE', 'E32'),
+      n1: get('FLUX DE TRESORERIE', 'F31') + get('FLUX DE TRESORERIE', 'F32'),
+      ref: 'FO+FP'
+    },
     remboursementsEmprunts: { n: get('FLUX DE TRESORERIE', 'E33'), n1: get('FLUX DE TRESORERIE', 'F33'), ref: 'FQ' },
     fluxTresorerieFinancement: { n: get('FLUX DE TRESORERIE', 'E35'), n1: get('FLUX DE TRESORERIE', 'F35'), ref: 'ZF' },
 
@@ -240,12 +269,15 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
     tresorerieNette: { n: tnN_Bilan, n1: tnN1_Bilan },
   };
 
-  // 6. Effectifs et données sociales
+  // 6. Effectifs et données sociales (Colonnes B à G = Effectifs ; H à M = Masse salariale)
   const effectifs = infos.effectifs || {};
   let totalSalaries = 0;
-  if (effectifs) {
+  if (effectifs && typeof effectifs === 'object') {
     for (const [k, v] of Object.entries(effectifs)) {
-      if (k.startsWith('i') && typeof v === 'number') totalSalaries += v;
+      if (/^i[0-3][B-G]$/.test(k)) {
+        const n = Number(v);
+        if (!isNaN(n) && n > 0) totalSalaries += n;
+      }
     }
   }
 
@@ -255,6 +287,10 @@ export function extractFinancialSnapshot({ values, wb, infos = {}, exercise = {}
       denomination,
       ninea,
       rccm,
+      formeJuridique,
+      capitalSocial: bilan.capitalSocial.n || 0,
+      adresse,
+      activitePrincipale,
       secteur,
       anneeN,
       anneeN1,

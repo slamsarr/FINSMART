@@ -896,9 +896,13 @@ function setupSimulationSliders(data) {
     // Marge additionnelle
     const gainMarge = (deltaCA * 0.3) + (newCA * (dMarge / 100));
     const newEBE = baseEBE + gainMarge;
-    const newRN = baseRN + (gainMarge * 0.7); // Après impôt 30% Sénégal
+    const impactRN = gainMarge >= 0 ? gainMarge * 0.7 : gainMarge; // IS 30% Sénégal sur gain positif
+    const newRN = baseRN + impactRN;
     const cashLibereDSO = (newCA * 1.18 / 365) * (-dDSO);
-    const newTN = baseTN + (gainMarge * 0.7) + cashLibereDSO;
+    const newTN = baseTN + impactRN + cashLibereDSO;
+
+    const fmtDelta = v => `${v > 0 ? '+' : ''}${fmt(v)} F`;
+    const colorDelta = v => (v >= 0 ? '#166534' : '#dc2626');
 
     const box = document.getElementById('boxSimResults');
     if (box) {
@@ -906,22 +910,22 @@ function setupSimulationSliders(data) {
         <div class="card" style="padding:12px; background:#fff; text-align:center;">
           <div style="font-size:11px; color:var(--muted);">Nouveau CA projeté</div>
           <div style="font-size:16px; font-weight:800; color:var(--brand);">${fmt(newCA)} F</div>
-          <div style="font-size:11px; color:#166534;">${dCA > 0 ? '+' : ''}${fmt(deltaCA)} F</div>
+          <div style="font-size:11px; color:${colorDelta(deltaCA)};">${fmtDelta(deltaCA)}</div>
         </div>
         <div class="card" style="padding:12px; background:#fff; text-align:center;">
           <div style="font-size:11px; color:var(--muted);">Nouvel EBE estimé</div>
-          <div style="font-size:16px; font-weight:800; color:#15803d;">${fmt(newEBE)} F</div>
-          <div style="font-size:11px; color:#166534;">+${fmt(gainMarge)} F</div>
+          <div style="font-size:16px; font-weight:800; color:${newEBE >= 0 ? '#15803d' : '#dc2626'};">${fmt(newEBE)} F</div>
+          <div style="font-size:11px; color:${colorDelta(gainMarge)};">${fmtDelta(gainMarge)}</div>
         </div>
         <div class="card" style="padding:12px; background:#fff; text-align:center;">
           <div style="font-size:11px; color:var(--muted);">Nouveau Résultat Net</div>
-          <div style="font-size:16px; font-weight:800; color:#0284c7;">${fmt(newRN)} F</div>
-          <div style="font-size:11px; color:#166534;">+${fmt(gainMarge * 0.7)} F</div>
+          <div style="font-size:16px; font-weight:800; color:${newRN >= 0 ? '#0284c7' : '#dc2626'};">${fmt(newRN)} F</div>
+          <div style="font-size:11px; color:${colorDelta(impactRN)};">${fmtDelta(impactRN)}</div>
         </div>
         <div class="card" style="padding:12px; background:#fff; text-align:center;">
           <div style="font-size:11px; color:var(--muted);">Impact Cash & Trésorerie</div>
           <div style="font-size:16px; font-weight:800; color:${newTN >= 0 ? '#166534' : '#dc2626'};">${fmt(newTN)} F</div>
-          <div style="font-size:11px; color:#166534;">Cash libéré DSO : +${fmt(cashLibereDSO)} F</div>
+          <div style="font-size:11px; color:${colorDelta(cashLibereDSO)};">Cash DSO : ${fmtDelta(cashLibereDSO)}</div>
         </div>
       `;
     }

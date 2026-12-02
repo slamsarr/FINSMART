@@ -18,10 +18,12 @@ export function runTaxAudit(snapshot, metricsResult) {
   const { cr = {}, bilan = {}, equilibre = {}, metadata = {} } = snapshot;
   const caN = cr.chiffreAffaires?.n || 0;
   const rnN = cr.resultatNet?.n || 0;
+  const impotsComptabilisesN = Math.abs(cr.impotsResultat?.n || 0);
+  const resultatAvantImpotN = rnN + impotsComptabilisesN;
   const capitalN = bilan.capitalSocial?.n || 0;
-  const dotAmortN = cr.dotationsAmortProvisExpl?.n || 0;
-  const chargesFinN = cr.fraisFinanciers?.n || 0;
-  const fraisGenerauxN = (cr.autresCharges?.n || 0) + (cr.servicesExterieurs?.n || 0);
+  const dotAmortN = Math.abs(cr.dotationsAmortProvisExpl?.n || 0);
+  const chargesFinN = Math.abs(cr.fraisFinanciers?.n || 0);
+  const fraisGenerauxN = Math.abs(cr.autresCharges?.n || 0) + Math.abs(cr.servicesExterieurs?.n || 0);
   const dettesFinN = bilan.totalDettesFinancieres?.n || 0;
   const immoCorpN = bilan.immosCorporellesNet?.n || 0;
 
@@ -115,27 +117,27 @@ export function runTaxAudit(snapshot, metricsResult) {
   });
 
   // --------------------------------------------------------------------------
-  // TAX_06 : Impôt Minimum Forfaitaire (IMF) vs Impôt sur les Sociétés (Art. 140 CGI)
-  // Règle : IMF = 0.5% du CA (min. 500 000 FCFA, max. 20 000 000 FCFA). L'impôt dû est le max(IS à 30%, IMF).
+  // TAX_06 : Impôt Minimum Forfaitaire (IMF) vs Impôt sur les Sociétés (Art. 36 & 40 CGI Sénégal)
+  // Règle alignée sur la feuille « Résultat fiscal » : IMF = 0,5% du CA HT plafonné à 5 000 000 FCFA (Loi 2019-17).
+  // IS = 30% du résultat comptable avant impôt (arrondi au millier inférieur). Impôt dû = max(IS, IMF).
   // --------------------------------------------------------------------------
-  let imfTheorique = Math.round(caN * 0.005);
-  if (imfTheorique < 500000 && caN > 0) imfTheorique = 500000;
-  if (imfTheorique > 20000000) imfTheorique = 20000000;
-
-  const isTheorique = rnN > 0 ? Math.round(rnN * 0.30) : 0;
+  const imfTheorique = caN > 0 ? Math.min(5000000, Math.round(caN * 0.005)) : 0;
+  const baseIS = resultatAvantImpotN > 0 ? Math.floor(resultatAvantImpotN / 1000) * 1000 : 0;
+  const isTheorique = Math.round(baseIS * 0.30);
+  const impotDuEstime = Math.max(isTheorique, imfTheorique);
   const regimeImposition = isTheorique >= imfTheorique ? 'Impôt sur les Sociétés (IS à 30%)' : 'Impôt Minimum Forfaitaire (IMF)';
 
   audits.push({
     code: 'TAX_06',
     titre: 'Arbitrage Fiscal : Impôt sur les Sociétés (IS 30%) vs IMF (0,5% du CA)',
-    articleCGI: 'Article 140 et 141 du CGI',
+    articleCGI: 'Articles 36 et 40 du CGI (Loi 2019-17)',
     severite: isTheorique < imfTheorique ? 'vigilance' : 'ok',
-    constat: `IS théorique estimé (30%) : ${fmt(isTheorique)} FCFA | IMF calculé (0,5% CA) : ${fmt(imfTheorique)} FCFA. Régime d'assujettissement applicable : ${regimeImposition}.`,
-    regleLegale: 'L\'Impôt Minimum Forfaitaire sur les sociétés (IMF) est dû même en cas de déficit comptable. Il est compris obligatoirement entre 500 000 FCFA et 20 000 000 FCFA par exercice.',
-    risqueEstime: rnN <= 0 ? `Entreprise en situation de déficit : paiement obligatoire de l'IMF de ${fmt(imfTheorique)} FCFA non imputable.` : 'Conforme.',
+    constat: `Base avant impôt : ${fmt(resultatAvantImpotN)} FCFA · IS théorique (30%) : ${fmt(isTheorique)} FCFA | IMF (0,5% CA, plafonné à 5 000 000 F) : ${fmt(imfTheorique)} FCFA. Impôt minimum estimé : ${fmt(impotDuEstime)} FCFA (${regimeImposition}).`,
+    regleLegale: 'Au Sénégal (CGI Art. 40, Loi 2019-17), l\'Impôt Minimum Forfaitaire (IMF) est égal à 0,5% du chiffre d\'affaires HT de l\'exercice précédent/clos, plafonné à 5 000 000 FCFA. Il demeure exigible même en cas de déficit.',
+    risqueEstime: resultatAvantImpotN <= 0 ? `Entreprise en situation déficitaire : paiement obligatoire de l'IMF de ${fmt(imfTheorique)} FCFA.` : 'Conforme.',
     recommandation: isTheorique < imfTheorique
-      ? `Prévoir dans la trésorerie le décaissement de l'IMF minimum de ${fmt(imfTheorique)} FCFA payable en 2 acomptes et solde.`
-      : `Le montant prévisionnel d'IS de ${fmt(isTheorique)} FCFA absorbe totalement l'IMF.`
+      ? `Prévoir dans la trésorerie le décaissement de l'IMF de ${fmt(imfTheorique)} FCFA (impôt comptabilisé actuel : ${fmt(impotsComptabilisesN)} FCFA).`
+      : `L'IS prévisionnel (${fmt(isTheorique)} FCFA) absorbe totalement l'IMF (impôt comptabilisé : ${fmt(impotsComptabilisesN)} FCFA). Vérifier les réintégrations/déductions sur la feuille « Résultat fiscal ».`
   });
 
   // --------------------------------------------------------------------------

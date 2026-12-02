@@ -75,8 +75,8 @@ export function runFinancialControls(snap, metricsResult) {
   // 3. Cohérence de la chaîne des SIG
   // -------------------------------------------------------------------------
   // Marge commerciale + CA + Prod stockée/immo + Autres prod - Consommations = Valeur Ajoutée
-  // VA - Charges de personnel = EBE
-  const ebeTheorique = cr.valeurAjoutee.n - cr.chargesPersonnel.n;
+  // VA - Charges de personnel = EBE (sign-safe pour RK négatif en SYSCOHADA)
+  const ebeTheorique = cr.valeurAjoutee.n - Math.abs(cr.chargesPersonnel.n || 0);
   const ecartEbe = Math.round(cr.excedentBrutExploitation.n - ebeTheorique);
   addControl({
     id: 'CTRL_03', code: 'CHAINE_SIG',
@@ -202,7 +202,7 @@ export function runFinancialControls(snap, metricsResult) {
   const cpN = bilan.totalCapitauxPropres.n;
   const cpN1 = bilan.totalCapitauxPropres.n1;
   const apportCapital = tft.augmentationsCapital.n;
-  const divVerses = tft.dividendesVerses.n;
+  const divVerses = Math.abs(tft.dividendesVerses.n || 0);
   const cpTheoriques = cpN1 + rnCR + apportCapital - divVerses;
   const ecartCp = Math.abs(cpN - cpTheoriques);
   addControl({
@@ -293,7 +293,7 @@ export function runFinancialControls(snap, metricsResult) {
     type: 'information',
     status: 'ok',
     ecart: 0,
-    explication: `Investissements décaissés de l'exercice : ${fmt(tft.totalDecaissementsInvestissements.n)} FCFA.`,
+    explication: `Investissements décaissés de l'exercice : ${fmt(Math.abs(tft.totalDecaissementsInvestissements.n || 0))} FCFA.`,
     action: 'Vérifier la Note 3 sur les mouvements d\'immobilisations.'
   });
 
@@ -306,15 +306,15 @@ export function runFinancialControls(snap, metricsResult) {
     type: 'information',
     status: 'ok',
     ecart: 0,
-    explication: `Dotations de l'exercice : ${fmt(cr.dotationsAmortProvisExpl.n)} FCFA.`,
+    explication: `Dotations de l'exercice : ${fmt(Math.abs(cr.dotationsAmortProvisExpl.n || 0))} FCFA.`,
     action: 'Vérifier le tableau d\'amortissement de la Note 3C.'
   });
 
   // -------------------------------------------------------------------------
-  // 17. Contrôle des variations extrêmes (> 500% ou chute brutale)
+  // 17. Contrôle des variations extrêmes (> 400% ou chute brutale)
   // -------------------------------------------------------------------------
   const caVar = metricsMap.get('IND_02')?.valN;
-  const varExtreme = caVar !== null && Math.abs(caVar) > 400;
+  const varExtreme = caVar !== null && caVar !== undefined && Math.abs(caVar) > 400;
   addControl({
     id: 'CTRL_17', code: 'VARIATION_EXTREME_CA',
     label: 'Contrôle des variations exceptionnelles d\'activité (> 400%)',
@@ -322,7 +322,7 @@ export function runFinancialControls(snap, metricsResult) {
     status: varExtreme ? 'avertissement' : 'ok',
     ecart: varExtreme ? Math.round(caVar) : 0,
     explication: varExtreme
-      ? `Variation majeure du chiffre d'affaires (+${caVar}%) : vérifier un éventuel changement de périmètre d'activité.`
+      ? `Variation majeure du chiffre d'affaires (${caVar > 0 ? '+' : ''}${caVar}%) : vérifier un éventuel changement de périmètre d'activité.`
       : 'Évolution de l\'activité dans des normes comparatives régulières.',
     action: varExtreme ? 'Documenter la variation dans la Note 1 (Faits marquants).' : 'Aucune.'
   });

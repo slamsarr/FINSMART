@@ -229,8 +229,8 @@ export function buildFinancialStatementsHtml(snapshot) {
               <tr style="background:#123a32; color:#fff; font-weight:800; font-size:13.5px;">
                 <td><strong style="color:#e9b949;">BZ</strong></td>
                 <td>TOTAL GÉNÉRAL ACTIF</td>
-                <td class="num" style="color:rgba(255,255,255,0.85);">${fmt(bilan.totalActifImmobiliseBrut?.n ? (bilan.totalActifImmobiliseBrut.n + (bilan.totalActifCirculant?.n || 0) + (bilan.totalTresorerieActif?.n || 0)) : null)}</td>
-                <td class="num" style="color:rgba(255,255,255,0.85);">${fmt(bilan.totalAmortissementsDeprec?.n)}</td>
+                <td class="num" style="color:rgba(255,255,255,0.85);">${fmt(bilan.totalGeneralActifBrut?.n || (bilan.totalActifImmobiliseBrut?.n ? (bilan.totalActifImmobiliseBrut.n + (bilan.totalActifCirculant?.n || 0) + (bilan.totalTresorerieActif?.n || 0) + (bilan.ecartsConversionActif?.n || 0)) : null))}</td>
+                <td class="num" style="color:rgba(255,255,255,0.85);">${fmt(bilan.totalGeneralAmortDeprec?.n || bilan.totalAmortissementsDeprec?.n)}</td>
                 <td class="num" style="color:#e9b949; font-size:15px;">${fmt(bilan.totalGeneralActif?.n)} F</td>
                 <td class="num" style="color:#fff;">${fmt(bilan.totalGeneralActif?.n1)} F</td>
               </tr>

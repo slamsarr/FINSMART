@@ -749,7 +749,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: levierEbeN !== null ? `L'entreprise rembourserait sa dette nette en ${Math.round(levierEbeN * 10) / 10} années d'EBE (norme < 3.5 - 4.0 ans).` : (detteFinNetteN <= 0 ? 'Trésorerie nette positive.' : 'EBE négatif : remboursement théorique impossible.')
   });
 
-  const fraisFinN = cr.fraisFinanciers.n;
+  const fraisFinN = Math.abs(cr.fraisFinanciers.n || 0);
   const couvInteretsN = fraisFinN > 0 ? safeDiv(reN, fraisFinN) : null;
   registerMetric({
     id: 'IND_57', family: 'Liquidité et solvabilité', num: 57,
@@ -762,7 +762,7 @@ export function computeFinancialMetrics(snap, options = {}) {
   });
 
   // DSCR (Debt Service Coverage Ratio) = (CAFG + Frais financiers) / (Remboursements emprunts + Frais financiers)
-  const rembEmpruntsN = tft.remboursementsEmprunts.n;
+  const rembEmpruntsN = Math.abs(tft.remboursementsEmprunts.n || 0);
   const serviceDetteN = rembEmpruntsN + fraisFinN;
   const dscrN = serviceDetteN > 0 ? safeDiv(tft.cafg.n + fraisFinN, serviceDetteN) : null;
   registerMetric({
@@ -883,7 +883,7 @@ export function computeFinancialMetrics(snap, options = {}) {
   });
 
   // Free Cash Flow = Flux opérationnels - Décaissements investissements
-  const decaissInvestN = tft.totalDecaissementsInvestissements.n;
+  const decaissInvestN = Math.abs(tft.totalDecaissementsInvestissements.n || 0);
   const fcfN = fluxOpN - decaissInvestN;
   registerMetric({
     id: 'IND_68', family: 'Flux de trésorerie', num: 68,
@@ -931,7 +931,7 @@ export function computeFinancialMetrics(snap, options = {}) {
   const stocksN = bilan.stocks.n; const stocksN1 = bilan.stocks.n1;
   const stocksMoy = stocksN1 > 0 ? (stocksN + stocksN1) / 2 : stocksN;
   // Coût des ventes / achats consommés = Achats marchandises + Achats matières + Autres achats + Var stocks
-  const coutAchatsConsommesN = cr.achatsMarchandises.n + cr.varStocksMarchandises.n + cr.achatsMatieresPremieres.n + cr.varStocksMatieres.n + cr.autresAchats.n + cr.varStocksAutresAchats.n;
+  const coutAchatsConsommesN = Math.abs(cr.achatsMarchandises.n + cr.varStocksMarchandises.n + cr.achatsMatieresPremieres.n + cr.varStocksMatieres.n + cr.autresAchats.n + cr.varStocksAutresAchats.n);
   const delaiStocksN = coutAchatsConsommesN > 0 ? safeDiv(stocksMoy * nbJours, coutAchatsConsommesN) : null;
 
   registerMetric({
@@ -962,7 +962,7 @@ export function computeFinancialMetrics(snap, options = {}) {
 
   const dettesFournN = bilan.fournisseursExploitation.n; const dettesFournN1 = bilan.fournisseursExploitation.n1;
   const dettesFournMoy = dettesFournN1 > 0 ? (dettesFournN + dettesFournN1) / 2 : dettesFournN;
-  const achatsTtcEstimesN = (cr.achatsMarchandises.n + cr.achatsMatieresPremieres.n + cr.autresAchats.n + cr.servicesExterieurs.n) * 1.18;
+  const achatsTtcEstimesN = (Math.abs(cr.achatsMarchandises.n || 0) + Math.abs(cr.achatsMatieresPremieres.n || 0) + Math.abs(cr.autresAchats.n || 0) + Math.abs(cr.servicesExterieurs.n || 0)) * 1.18;
   const dpoN = achatsTtcEstimesN > 0 ? safeDiv(dettesFournMoy * nbJours, achatsTtcEstimesN) : null;
 
   registerMetric({
@@ -1044,7 +1044,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: pdsClientsCaN !== null ? `L'encours client non recouvré représente ${Math.round(pdsClientsCaN)}% des ventes de l'année.` : 'Incalculable'
   });
 
-  const totalAchatsN = cr.achatsMarchandises.n + cr.achatsMatieresPremieres.n + cr.autresAchats.n;
+  const totalAchatsN = Math.abs(cr.achatsMarchandises.n || 0) + Math.abs(cr.achatsMatieresPremieres.n || 0) + Math.abs(cr.autresAchats.n || 0);
   const pdsFournAchatsN = totalAchatsN > 0 ? safeDiv(dettesFournN * 100, totalAchatsN) : null;
   registerMetric({
     id: 'IND_80', family: 'Cycle d\'exploitation', num: 80,
@@ -1070,7 +1070,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: pdsAchatsCaN !== null ? `Consommations d'achats : ${Math.round(pdsAchatsCaN)}% du CA.` : 'Incalculable'
   });
 
-  const pdsTranspCaN = caN > 0 ? safeDiv(cr.transports.n * 100, caN) : null;
+  const pdsTranspCaN = caN > 0 ? safeDiv(Math.abs(cr.transports.n || 0) * 100, caN) : null;
   registerMetric({
     id: 'IND_82', family: 'Charges et productivité', num: 82,
     code: 'POIDS_TRANSP_CA', label: 'Poids des frais de transport dans le chiffre d\'affaires',
@@ -1081,7 +1081,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: pdsTranspCaN !== null ? `Charges logistiques et transport : ${Math.round(pdsTranspCaN * 10) / 10}% du CA.` : 'Incalculable'
   });
 
-  const pdsServExtCaN = caN > 0 ? safeDiv(cr.servicesExterieurs.n * 100, caN) : null;
+  const pdsServExtCaN = caN > 0 ? safeDiv(Math.abs(cr.servicesExterieurs.n || 0) * 100, caN) : null;
   registerMetric({
     id: 'IND_83', family: 'Charges et productivité', num: 83,
     code: 'POIDS_SERV_EXT_CA', label: 'Poids des services extérieurs dans le chiffre d\'affaires',
@@ -1092,7 +1092,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: pdsServExtCaN !== null ? `Prestations externes, loyers et sous-traitance : ${Math.round(pdsServExtCaN)}% du CA.` : 'Incalculable'
   });
 
-  const chPersN = cr.chargesPersonnel.n;
+  const chPersN = Math.abs(cr.chargesPersonnel.n || 0);
   const pdsPersVaN = vaN > 0 ? safeDiv(chPersN * 100, vaN) : null;
   registerMetric({
     id: 'IND_84', family: 'Charges et productivité', num: 84,
@@ -1106,7 +1106,7 @@ export function computeFinancialMetrics(snap, options = {}) {
       : 'Valeur ajoutée négative ou nulle (masse salariale non couverte).'
   });
 
-  const pdsImpotsCaN = caN > 0 ? safeDiv(cr.impotsTaxes.n * 100, caN) : null;
+  const pdsImpotsCaN = caN > 0 ? safeDiv(Math.abs(cr.impotsTaxes.n || 0) * 100, caN) : null;
   registerMetric({
     id: 'IND_85', family: 'Charges et productivité', num: 85,
     code: 'POIDS_IMPOTS_CA', label: 'Poids des impôts et taxes d\'exploitation dans le CA',
@@ -1128,7 +1128,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: pdsFraisFinCaN !== null ? `Poids de la dette sur l'activité : ${Math.round(pdsFraisFinCaN * 10) / 10}% du CA (seuil d'alerte > 4%).` : 'Incalculable'
   });
 
-  const dotAmortN = cr.dotationsAmortProvisExpl.n;
+  const dotAmortN = Math.abs(cr.dotationsAmortProvisExpl.n || 0);
   const txAmortEcoN = immoNetN > 0 ? safeDiv(dotAmortN * 100, immoNetN) : null;
   registerMetric({
     id: 'IND_87', family: 'Charges et productivité', num: 87,
@@ -1245,7 +1245,7 @@ export function computeFinancialMetrics(snap, options = {}) {
     interpretation: `Amortissement financier du capital emprunté : ${Math.round(rembEmpruntsN).toLocaleString('fr-FR')} FCFA.`
   });
 
-  const divVersesN = tft.dividendesVerses.n;
+  const divVersesN = Math.abs(tft.dividendesVerses.n || 0);
   registerMetric({
     id: 'IND_97', family: 'Investissement, financement et valeur', num: 97,
     code: 'DIVIDENDES_VERSES', label: 'Dividendes décaissés aux associés',
@@ -1357,7 +1357,7 @@ export function getDefaultMetricsCatalog() {
     bilan: makeProxy(),
     tft: makeProxy(),
     equilibre: makeProxy(),
-    social: { effectifTotal: 10, masseSalariale: 1000 },
+    social: { totalSalaries: 10, effectifTotal: 10, masseSalariale: 1000 },
     metadata: { dureeMois: 12, anneeN: 2024, anneeN1: 2023 }
   };
   const res = computeFinancialMetrics(dummySnap, { skipOverrides: true });

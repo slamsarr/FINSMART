@@ -16,7 +16,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * @param {number} reserveLegaleActuelle 
  * @returns {object}
  */
-export function computeResultAllocation(resultatNet, capitalSocial, reserveLegaleActuelle = 0) {
+export function computeResultAllocation(resultatNet, capitalSocial, reserveLegaleActuelle = 0, reportANouveauAnterieur = 0) {
   if (resultatNet <= 0) {
     return {
       isBeneficiaire: false,
@@ -32,22 +32,25 @@ export function computeResultAllocation(resultatNet, capitalSocial, reserveLegal
 
   // AUDSCGIE Art. 346 : Dotation d'un dixième (10%) au moins du bénéfice diminué, le cas échéant, des pertes antérieures,
   // jusqu'à ce que la réserve légale atteigne le cinquième (20%) du capital social.
+  const pertesAnterieures = reportANouveauAnterieur < 0 ? Math.abs(reportANouveauAnterieur) : 0;
+  const beneficeApresPertes = Math.max(0, resultatNet - pertesAnterieures);
   const plafondReserve = capitalSocial * 0.20;
   let dotationReserveLegale = 0;
-  if (reserveLegaleActuelle < plafondReserve) {
-    const dotationTheorique = resultatNet * 0.10;
+  if (beneficeApresPertes > 0 && reserveLegaleActuelle < plafondReserve) {
+    const dotationTheorique = beneficeApresPertes * 0.10;
     dotationReserveLegale = Math.min(dotationTheorique, plafondReserve - reserveLegaleActuelle);
   }
 
-  const soldeDistribuable = resultatNet - dotationReserveLegale;
+  const soldeDistribuable = Math.max(0, beneficeApresPertes - dotationReserveLegale);
   // Par défaut, proposition prudente : 50% en réserves libres / report à nouveau, 50% en dividendes
   const dividendesProposes = Math.round(soldeDistribuable * 0.50);
-  const reportANouveauNouveau = soldeDistribuable - dividendesProposes;
+  const reportANouveauNouveau = Math.round(soldeDistribuable - dividendesProposes);
 
   return {
     isBeneficiaire: true,
     resultatNet,
     capitalSocial,
+    pertesAnterieures,
     reserveLegaleActuelle,
     reserveLegalePlafond: plafondReserve,
     reserveLegaleDotation: Math.round(dotationReserveLegale),
@@ -75,8 +78,9 @@ export function generateManagementReportData(snapshot, metricsResult, controlsRe
   const rnN1 = cr.resultatNet?.n1 || 0;
   const capitalN = bilan.capitalSocial?.n || 0;
   const reservesN = bilan.reserves?.n || 0;
+  const ranN = bilan.reportNouveau?.n || 0;
 
-  const allocation = computeResultAllocation(rnN, capitalN, reservesN);
+  const allocation = computeResultAllocation(rnN, capitalN, reservesN, ranN);
 
   return {
     metadata,
@@ -89,6 +93,7 @@ export function generateManagementReportData(snapshot, metricsResult, controlsRe
       tnN: snapshot.equilibre?.tresorerieNette?.n || 0,
     },
     allocation,
+    isBenef: allocation.isBeneficiaire,
     score: controlsResult.healthScore
   };
 }

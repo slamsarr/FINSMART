@@ -597,14 +597,14 @@ export function extractMetricVariables(snap, period = 'n') {
     CAF: g(tft.cafg),
     FLUX_OP: g(tft.fluxTresorerieOperationnels),
     FLUX_INV: g(tft.fluxTresorerieInvestissement),
-    STOCKS: g(b.stocksNet),
-    CLIENTS: g(b.clientsNet),
+    STOCKS: g(b.stocks || b.stocksNet),
+    CLIENTS: g(b.creancesClients || b.clientsNet),
     FOURNISSEURS: g(b.fournisseursExploitation),
     ACHATS_MARCH: Math.abs(g(cr.achatsMarchandises)),
     CHARGES_PERS: Math.abs(g(cr.chargesPersonnel)),
-    DOTATIONS: Math.abs(g(cr.dotationsAmortProv)),
+    DOTATIONS: Math.abs(g(cr.dotationsAmortProvisExpl || cr.dotationsAmortProv)),
     FRAIS_FIN: Math.abs(g(cr.fraisFinanciers)),
-    IMPOTS: Math.abs(g(cr.impotsSurResultat)),
+    IMPOTS: Math.abs(g(cr.impotsResultat || cr.impotsSurResultat)),
     NB_JOURS: nbJours
   };
 }

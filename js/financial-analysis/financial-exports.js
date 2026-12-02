@@ -386,7 +386,8 @@ function downloadWordDocument(filename, title, bodyHtml) {
  * @param {object} data - Données générées par generateManagementReportData
  */
 export function exportManagementReportDoc(data) {
-  const { metadata, chiffresCles, allocation, isBenef } = data;
+  const { metadata, chiffresCles, allocation } = data;
+  const isBenef = data.isBenef ?? !!allocation?.isBeneficiaire;
   const filename = `FINSMART_Rapport_Gestion_AGO_${metadata.anneeN}_${metadata.denomination.replace(/[^a-zA-Z0-9]/g, '_')}.doc`;
 
   const html = `
@@ -909,8 +910,9 @@ export function export100MetricsToExcel(data) {
       csv += `"${m.family}";${m.num};"${m.code}";"${m.label}";${m.valN ?? ''};${m.valN1 ?? ''};${m.varAbs ?? ''};${m.varPct ?? ''};"${m.unit}";"${m.status}";"${m.formula}"\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = filename.replace('.xlsx', '.csv');
     document.body.appendChild(a);
     a.click();
@@ -927,6 +929,8 @@ export function export100MetricsToExcel(data) {
   // FEUILLE 1 : FICHE SYNTHÈSE EXÉCUTIVE
   const numOrZero = v => (typeof v === 'number' && !isNaN(v)) ? v : (Number(v) || 0);
   const numOrDash = v => (typeof v === 'number' && !isNaN(v)) ? v : (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) ? Number(v) : '—';
+  const ctrlOk = controlsResult?.stats?.ok ?? controlsResult?.controls?.filter(c => c.status === 'ok').length ?? 0;
+  const ctrlTotal = controlsResult?.stats?.totalControls ?? controlsResult?.controls?.length ?? 20;
 
   const summaryRows = [
     ['FINSMART ANALYSE FINANCIÈRE PREMIUM V1.0'],
@@ -943,19 +947,19 @@ export function export100MetricsToExcel(data) {
     ['SANTÉ FINANCIÈRE GLOBALE', ''],
     ['Score de Santé Financière', `${score.total} / 100`],
     ['Mention d\'Appréciation', score.mention || '—'],
-    ['Contrôles de Cohérence SYSCOHADA', `${controlsResult?.summary?.valides || 20} conformes sur 20 contrôles`],
+    ['Contrôles de Cohérence SYSCOHADA', `${ctrlOk} conformes sur ${ctrlTotal} contrôles`],
     [''],
     ['AGRÉGATS FONDAMENTAUX', 'EXERCICE N (FCFA)', 'EXERCICE N-1 (FCFA)', 'VARIATION %'],
     ['Chiffre d\'Affaires Hors Taxes', numOrZero(snapshot.cr?.chiffreAffaires?.n), numOrZero(snapshot.cr?.chiffreAffaires?.n1), numOrDash(metricsResult.metricsMap.get('IND_02')?.valN)],
-    ['Marge Commerciale', numOrZero(snapshot.cr?.margeCommerciale?.n), numOrZero(snapshot.cr?.margeCommerciale?.n1), '—'],
-    ['Valeur Ajoutée (VA)', numOrZero(snapshot.cr?.valeurAjoutee?.n), numOrZero(snapshot.cr?.valeurAjoutee?.n1), '—'],
-    ['Excédent Brut d\'Exploitation (EBE)', numOrZero(snapshot.cr?.excedentBrutExploitation?.n), numOrZero(snapshot.cr?.excedentBrutExploitation?.n1), numOrDash(metricsResult.metricsMap.get('IND_16')?.valN)],
-    ['Résultat d\'Exploitation', numOrZero(snapshot.cr?.resultatExploitation?.n), numOrZero(snapshot.cr?.resultatExploitation?.n1), '—'],
+    ['Marge Commerciale', numOrZero(snapshot.cr?.margeCommerciale?.n), numOrZero(snapshot.cr?.margeCommerciale?.n1), numOrDash(metricsResult.metricsMap.get('IND_11')?.varPct)],
+    ['Valeur Ajoutée (VA)', numOrZero(snapshot.cr?.valeurAjoutee?.n), numOrZero(snapshot.cr?.valeurAjoutee?.n1), numOrDash(metricsResult.metricsMap.get('IND_13')?.varPct)],
+    ['Excédent Brut d\'Exploitation (EBE)', numOrZero(snapshot.cr?.excedentBrutExploitation?.n), numOrZero(snapshot.cr?.excedentBrutExploitation?.n1), numOrDash(metricsResult.metricsMap.get('IND_15')?.varPct)],
+    ['Résultat d\'Exploitation', numOrZero(snapshot.cr?.resultatExploitation?.n), numOrZero(snapshot.cr?.resultatExploitation?.n1), numOrDash(metricsResult.metricsMap.get('IND_17')?.varPct)],
     ['Résultat Net de l\'Exercice', numOrZero(snapshot.cr?.resultatNet?.n), numOrZero(snapshot.cr?.resultatNet?.n1), numOrDash(metricsResult.metricsMap.get('IND_21')?.varPct)],
-    ['Fonds de Roulement Net Global (FRNG)', numOrZero(snapshot.equilibre?.frng?.n), numOrZero(snapshot.equilibre?.frng?.n1), '—'],
-    ['Besoin en Fonds de Roulement (BFR)', numOrZero(snapshot.equilibre?.bfrGlobal?.n), numOrZero(snapshot.equilibre?.bfrGlobal?.n1), '—'],
-    ['Trésorerie Nette à la Clôture', numOrZero(snapshot.equilibre?.tresorerieNette?.n), numOrZero(snapshot.equilibre?.tresorerieNette?.n1), '—'],
-    ['Capacité d\'Autofinancement (CAF)', numOrZero(metricsResult.metricsMap.get('IND_61')?.valN), '—', '—'],
+    ['Fonds de Roulement Net Global (FRNG)', numOrZero(snapshot.equilibre?.frng?.n), numOrZero(snapshot.equilibre?.frng?.n1), numOrDash(metricsResult.metricsMap.get('IND_41')?.varPct)],
+    ['Besoin en Fonds de Roulement (BFR)', numOrZero(snapshot.equilibre?.bfrGlobal?.n), numOrZero(snapshot.equilibre?.bfrGlobal?.n1), numOrDash(metricsResult.metricsMap.get('IND_44')?.varPct)],
+    ['Trésorerie Nette à la Clôture', numOrZero(snapshot.equilibre?.tresorerieNette?.n), numOrZero(snapshot.equilibre?.tresorerieNette?.n1), numOrDash(metricsResult.metricsMap.get('IND_45')?.varPct)],
+    ['Capacité d\'Autofinancement Globale (CAFG)', numOrZero(metricsResult.metricsMap.get('IND_62')?.valN), numOrZero(metricsResult.metricsMap.get('IND_62')?.valN1), numOrDash(metricsResult.metricsMap.get('IND_62')?.varPct)],
     ['Free Cash Flow', numOrZero(metricsResult.metricsMap.get('IND_68')?.valN), '—', '—']
   ];
 
@@ -1058,11 +1062,11 @@ export function printOfficialA4FinancialReport(data) {
   const roe = metricsMap.get('IND_24');
   const roa = metricsMap.get('IND_25');
   const frng = metricsMap.get('IND_41');
-  const bfr = metricsMap.get('IND_42');
+  const bfr = metricsMap.get('IND_44');
   const tn = metricsMap.get('IND_45');
-  const caf = metricsMap.get('IND_61');
+  const caf = metricsMap.get('IND_62');
   const fcf = metricsMap.get('IND_68');
-  const autFin = metricsMap.get('IND_52');
+  const autFin = metricsMap.get('IND_36');
   const liqGen = metricsMap.get('IND_51');
   const dso = metricsMap.get('IND_72');
   const dpo = metricsMap.get('IND_73');
@@ -1237,8 +1241,8 @@ export function printOfficialA4FinancialReport(data) {
           </tr>
           <tr class="zebra">
             <td>Impôt sur le résultat</td>
-            <td class="num">${fmt(cr?.impotsSurResultat?.n)}</td>
-            <td class="num">${fmt(cr?.impotsSurResultat?.n1)}</td>
+            <td class="num">${fmt(cr?.impotsResultat?.n)}</td>
+            <td class="num">${fmt(cr?.impotsResultat?.n1)}</td>
             <td class="num">—</td>
             <td class="num">—</td>
           </tr>

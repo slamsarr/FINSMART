@@ -184,7 +184,7 @@ export async function askFinancialAnalyst(question, snap, metricsResult, control
     `Besoin en Fonds de Roulement Exploitation (BFRE) : ${fmt(equilibre?.bfre?.n)} FCFA`,
     `BFR Global : ${fmt(equilibre?.bfrGlobal?.n)} FCFA`,
     `Trésorerie Nette : ${fmt(equilibre?.tresorerieNette?.n)} FCFA (Actif : ${fmt(bilan?.totalTresorerieActif?.n)} FCFA, Passif/Découverts : ${fmt(bilan?.totalTresoreriePassif?.n)} FCFA)`,
-    `Dettes Financières : ${fmt(bilan?.dettesFinancieres?.n)} FCFA`,
+    `Dettes Financières : ${fmt(bilan?.totalDettesFinancieres?.n)} FCFA`,
     `Endettement Net : ${fmt(metricsMap?.get('IND_54')?.valN)} FCFA`,
     `Délai Clients (DSO) : ${metricsMap?.get('IND_72')?.valN ?? 'N/A'} jours`,
     `Délai Fournisseurs (DPO) : ${metricsMap?.get('IND_73')?.valN ?? 'N/A'} jours`,
@@ -291,12 +291,12 @@ export async function generateMissingRequirements(snap, metricsResult, controlsR
   }
 
   // 3. Analyse Dettes Financières
-  if (detteNette > 0 || (bilan.dettesFinancieres?.n || 0) > 0) {
+  if (detteNette > 0 || (bilan.totalDettesFinancieres?.n || 0) > 0) {
     requirements.push({
       id: 'req_dette',
       type: 'document',
       titre: 'Tableau d\'amortissement des emprunts & échéancier de la dette',
-      motif: `Les dettes financières s'élèvent à ${fmt(bilan.dettesFinancieres?.n)} FCFA (Endettement net : ${fmt(detteNette)} FCFA).`,
+      motif: `Les dettes financières s'élèvent à ${fmt(bilan.totalDettesFinancieres?.n)} FCFA (Endettement net : ${fmt(detteNette)} FCFA).`,
       interet: 'Permet de mesurer précisément les annuités de remboursement à court terme et le ratio de couverture du service de la dette (DSCR).',
       formats: '.xlsx, .pdf'
     });
